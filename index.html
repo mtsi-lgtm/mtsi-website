@@ -585,6 +585,33 @@
             text-align:center; font-size:11.5px; color:var(--ink-3); letter-spacing:.02em; position:relative;
         }
 
+        /* ===== PHOTO GALLERY ===== */
+        .gal-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; margin-top:28px; }
+        .gal-item { padding:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; aspect-ratio:4/5; background:var(--card-2); cursor:pointer; }
+        .gal-item img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .6s var(--ease); }
+        .gal-item:hover img { transform:scale(1.03); }
+        .gal-item:focus-visible, .gal-btn:focus-visible, .gal-nav:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+        .gal-note { font-size:15px; color:var(--ink-2); margin-top:8px; }
+        .gal-foot { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+        .gal-btn { display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:0 22px; border-radius:999px; border:1px solid var(--line-strong); background:var(--card-2); color:var(--ink); font:600 14px var(--sans); text-decoration:none; cursor:pointer; transition:border-color .3s var(--ease); }
+        .gal-btn:hover { border-color:var(--gold); }
+        .gal-box { display:none; position:fixed; inset:0; z-index:9550; background:rgba(4,6,11,.94); align-items:center; justify-content:center; padding:20px 76px; }
+        .gal-box.open { display:flex; }
+        .gal-box figure { display:flex; flex-direction:column; align-items:center; gap:14px; max-width:100%; max-height:100%; min-height:0; }
+        .gal-box img { max-width:100%; max-height:calc(100dvh - 150px); min-height:0; object-fit:contain; border-radius:10px; }
+        .gal-box figcaption { max-width:640px; text-align:center; font-size:14px; line-height:1.55; color:var(--ink-2); }
+        .gal-box figcaption p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+        .gal-box figcaption a { color:var(--gold-bright); }
+        .gal-nav { position:absolute; width:46px; height:46px; border-radius:50%; border:1px solid var(--line-strong); background:rgba(12,14,21,.8); color:#fff; font-size:16px; cursor:pointer; }
+        .gal-close { top:16px; right:16px; }
+        .gal-prev { left:16px; top:50%; margin-top:-23px; }
+        .gal-next { right:16px; top:50%; margin-top:-23px; }
+        @media(max-width:600px){
+            .gal-grid { grid-template-columns:1fr 1fr; gap:10px; }
+            .gal-box { padding:70px 12px; }
+            .gal-prev, .gal-next { top:auto; bottom:12px; }
+        }
+
         /* ===== COOKIE — floating glass pill ===== */
         .cookie-bar {
             position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
@@ -766,6 +793,15 @@
         .admin-item[draggable="true"] { cursor:grab; }
         .admin-item.dragging { opacity:.45; border-color:#3b5fd9; cursor:grabbing; }
         .news-drag-handle { color:#a3a9ba; font-size:14px; pointer-events:none; }
+        .adm-gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; }
+        .adm-gal-item { position:relative; aspect-ratio:4/5; border-radius:10px; overflow:hidden; background:#eceef3; }
+        .adm-gal-item img { width:100%; height:100%; object-fit:cover; display:block; }
+        .adm-gal-item.is-hidden img { opacity:.3; }
+        .adm-gal-item .admin-btn { position:absolute; left:8px; right:8px; bottom:8px; min-height:36px; padding:6px 10px; }
+        .admin-steps { margin:0 0 18px 20px; font-size:14px; line-height:1.65; }
+        .admin-steps li { margin-bottom:6px; padding-left:4px; }
+        .admin-steps a { color:#2c4fc4; }
+        .admin-error { font-size:14px; color:#b32626; margin-bottom:14px; }
         .admin-empty { padding:32px 20px; text-align:center; font-size:14px; color:#626980; background:#fff; border:1px dashed #cfd4e0; border-radius:14px; }
 
         .editable-highlight { outline:2px dashed var(--gold) !important; outline-offset:5px; cursor:pointer; position:relative; }
@@ -1230,14 +1266,20 @@
 </section>
 </div>
 
-<!-- ===== PAGE: VIDEO ===== -->
+<!-- ===== PAGE: PHOTO GALLERY (key/route kept as "video" so old links work) ===== -->
 <div data-page="videoSection" class="page-view">
 <section class="content-section" style="min-height:60vh">
     <div style="max-width:1200px;margin:0 auto">
         <a href="#" class="back-link" onclick="navigateTo('home');return false"><i class="fas fa-arrow-left"></i> Til baka á forsíðu</a>
-        <h2 class="section-title" id="videoTitle">Myndbandasafn</h2>
-        <p class="section-subtitle" id="videoSubtitle">Myndböndin og hápunktar frá keppnum</p>
+        <h2 class="section-title" id="videoTitle">Myndasafn</h2>
+        <p class="section-subtitle" id="videoSubtitle">Myndir frá keppnum, námskeiðum og öðrum viðburðum MTSÍ</p>
         <div id="videoText" class="page-prose"></div>
+        <div class="gal-grid" id="galGrid"></div>
+        <p class="gal-note" id="galNote" role="status"></p>
+        <div class="gal-foot">
+            <button type="button" class="gal-btn" id="galMore" style="display:none" onclick="galleryMore()">Sýna fleiri myndir</button>
+            <a class="gal-btn" href="https://www.instagram.com/muaythaisambandislands/" target="_blank" rel="noopener"><i class="fab fa-instagram"></i> Fylgdu okkur á Instagram</a>
+        </div>
     </div>
 </section>
 </div>
@@ -1330,6 +1372,15 @@
 </div>
 
 <!-- ===== FOOTER ===== -->
+<div class="gal-box" id="galBox" role="dialog" aria-modal="true" aria-label="Mynd" onclick="if(event.target===this)closeGallery()">
+    <button type="button" class="gal-nav gal-close" aria-label="Loka" onclick="closeGallery()"><i class="fas fa-times"></i></button>
+    <button type="button" class="gal-nav gal-prev" aria-label="Fyrri mynd" onclick="galleryStep(-1)"><i class="fas fa-chevron-left"></i></button>
+    <button type="button" class="gal-nav gal-next" aria-label="Næsta mynd" onclick="galleryStep(1)"><i class="fas fa-chevron-right"></i></button>
+    <figure>
+        <img id="galBoxImg" alt="">
+        <figcaption><p id="galBoxText"></p><a id="galBoxLink" target="_blank" rel="noopener">Skoða á Instagram</a></figcaption>
+    </figure>
+</div>
 <div class="news-modal-overlay" id="newsModalOverlay" onclick="if(event.target===this)closeNewsModal()">
     <div class="news-modal">
         <button class="news-modal-close" onclick="closeNewsModal()" aria-label="Loka">&times;</button>
@@ -1377,6 +1428,7 @@
             <button type="button" class="admin-tab" data-tab="tab-clubs" data-slug="felog"><i class="fas fa-users"></i>Félög</button>
             <button type="button" class="admin-tab" data-tab="tab-about" data-slug="um-okkur"><i class="fas fa-info-circle"></i>Um okkur</button>
             <button type="button" class="admin-tab" data-tab="tab-pages" data-slug="sidur"><i class="fas fa-file-alt"></i>Síður</button>
+            <button type="button" class="admin-tab" data-tab="tab-gallery" data-slug="myndasafn"><i class="fas fa-images"></i>Myndasafn</button>
             <button type="button" class="admin-tab" data-tab="tab-nav" data-slug="valmynd"><i class="fas fa-bars"></i>Valmynd</button>
             <button type="button" class="admin-tab" data-tab="tab-footer" data-slug="fotur"><i class="fas fa-grip-lines"></i>Fótur</button>
             <div class="admin-tabs-label">Kerfi</div>
@@ -1503,6 +1555,11 @@
         <!-- TAB: Pages -->
         <div class="admin-tab-content" id="tab-pages">
             <div id="pagesAdminList"></div>
+        </div>
+
+        <!-- TAB: Photo gallery (Instagram) -->
+        <div class="admin-tab-content" id="tab-gallery">
+            <div id="galleryAdmin"><div class="admin-empty">Hleður myndasafni...</div></div>
         </div>
 
         <!-- TAB: Navigation -->
@@ -1920,7 +1977,7 @@
             ]
         },
         {
-            "title": "Myndbandasafn",
+            "title": "Myndasafn",
             "link": "#videoSection",
             "subs": []
         }
@@ -2087,9 +2144,9 @@
             "body": "<p>Stjórn MTSÍ er kosin á aðalfundi og ber ábyrgð á daglegum rekstri og stefnumótun sambandsins. Stjórnin vinnur að því að efla muay thai á Íslandi og tryggja að sambandið uppfylli alþjóðlegar kröfur IFMA.\nStjórnina skipa:\n- Formaður: Þórður Bjarkar Árelíusson\n- Varaformaður: Kjartan Valur Guðmundsson\n- Ritari: Berglind Haraldsdóttir\n- Gjaldkeri: Benedikt Gabríel Benediktsson\n- Meðstjórnandi: Mateusz Lewicki\n</p>"
         },
         "video": {
-            "title": "Myndbandasafn",
-            "subtitle": "Myndböndin og hápunktar frá keppnum",
-            "body": "<p>Hér getur þú fundið myndböndin frá keppnum, námskeiðum og öðrum viðburðum á vegum MTSÍ. Nýtt efni bætist við reglulega.</p>"
+            "title": "Myndasafn",
+            "subtitle": "Myndir frá keppnum, námskeiðum og öðrum viðburðum MTSÍ",
+            "body": ""
         }
     },
     "partners": [],
@@ -2585,7 +2642,7 @@ function closeNewsModal() {
     document.getElementById('newsModalOverlay').classList.remove('open');
     document.body.style.overflow = '';
 }
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { closeNewsModal(); closeEventModal(); } });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { closeNewsModal(); closeEventModal(); closeGallery(); } });
 
 function renderClubs() {
     document.getElementById('clubsTitle').textContent = siteData.clubsMeta.title;
@@ -2763,6 +2820,7 @@ const ADMIN_DESCRIPTIONS = {
     'tab-clubs': 'Aðildarfélög sem birtast á vefnum',
     'tab-about': 'Kynning á sambandinu',
     'tab-pages': 'Efni undirsíðna',
+    'tab-gallery': 'Myndir sem sækjast sjálfkrafa af Instagram',
     'tab-nav': 'Valmyndin efst á vefnum',
     'tab-footer': 'Neðsti hluti vefsins',
     'tab-settings': 'Lykilorð og öryggisafrit'
@@ -2816,6 +2874,7 @@ function showAdminTab(tab) {
     if (side.scrollWidth > side.clientWidth) side.scrollLeft = tab.offsetLeft - (side.clientWidth - tab.offsetWidth) / 2;
     history.replaceState(null, '', ADMIN_ROUTE + '/' + tab.dataset.slug);
     if (tab.dataset.tab === 'tab-applications') loadApplications();
+    if (tab.dataset.tab === 'tab-gallery') loadGalleryAdmin();
 }
 
 // Tabs
@@ -3298,7 +3357,7 @@ function cancelPageForm() { document.getElementById('pageFormModal').classList.r
 
 const PAGE_LABELS = {
     contest:'Keppni', judges:'Dómarar', team:'Landsliðið',
-    training:'Þjálfun', history:'Saga Muay Thai', board:'Stjórn', video:'Myndbandasafn'
+    training:'Þjálfun', history:'Saga Muay Thai', board:'Stjórn', video:'Myndasafn'
 };
 
 function renderPages() {
@@ -3401,6 +3460,188 @@ function importData(event) {
     };
     reader.readAsText(file);
     event.target.value = '';
+}
+
+// ============================================================
+// PHOTO GALLERY (fed from Instagram, see netlify/lib/gallery.js)
+// ============================================================
+const GALLERY_API = '/.netlify/functions/gallery';
+const GALLERY_PAGE = 24;
+let galItems = null, galShown = 0, galAt = 0, galOpener = null;
+
+const galSrc = id => GALLERY_API + '?id=' + encodeURIComponent(id);
+const galThumb = (id, w) => '/.netlify/images?w=' + w + '&q=75&url=' + encodeURIComponent(galSrc(id));
+// The resized version comes from Netlify's image service; fall back to the original
+function galThumbHtml(id, w, alt) {
+    return `<img src="${escAttr(galThumb(id, w))}" alt="${escAttr(alt)}" loading="lazy" onerror="this.onerror=null;this.src='${escAttr(galSrc(id))}'">`;
+}
+
+async function loadGallery() {
+    if (galItems) return;
+    const note = document.getElementById('galNote');
+    note.textContent = 'Hleður myndum...';
+    try {
+        const res = await fetch(GALLERY_API);
+        if (!res.ok) throw new Error();
+        galItems = (await res.json()).items || [];
+    } catch (e) {
+        note.textContent = 'Ekki tókst að sækja myndirnar. Prófaðu að endurhlaða síðuna.';
+        return;
+    }
+    note.textContent = galItems.length ? '' : 'Myndirnar okkar má sjá á Instagram.';
+    galShown = 0;
+    document.getElementById('galGrid').innerHTML = '';
+    galleryMore();
+}
+function galAlt(it) { return it.caption ? it.caption.split('\n')[0].slice(0, 120) : 'Mynd frá MTSÍ'; }
+function galleryMore() {
+    const next = galItems.slice(galShown, galShown + GALLERY_PAGE);
+    document.getElementById('galGrid').insertAdjacentHTML('beforeend', next.map((it, k) =>
+        `<button type="button" class="gal-item" onclick="openGallery(${galShown + k}, this)">${galThumbHtml(it.id, 480, galAlt(it))}</button>`).join(''));
+    galShown += next.length;
+    document.getElementById('galMore').style.display = galShown < galItems.length ? '' : 'none';
+}
+function openGallery(i, opener) {
+    const it = galItems[i];
+    if (!it) return;
+    galAt = i;
+    if (opener) galOpener = opener;
+    const img = document.getElementById('galBoxImg');
+    img.src = galSrc(it.id);
+    img.alt = galAlt(it);
+    document.getElementById('galBoxText').textContent = it.caption;
+    const link = document.getElementById('galBoxLink');
+    link.style.display = it.permalink ? '' : 'none';
+    link.href = it.permalink || '#';
+    const box = document.getElementById('galBox');
+    if (!box.classList.contains('open')) {
+        box.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        box.querySelector('.gal-close').focus();
+    }
+}
+function galleryStep(d) { openGallery((galAt + d + galItems.length) % galItems.length); }
+function closeGallery() {
+    const box = document.getElementById('galBox');
+    if (!box.classList.contains('open')) return;
+    box.classList.remove('open');
+    document.body.style.overflow = '';
+    if (galOpener) galOpener.focus();
+}
+document.addEventListener('keydown', e => {
+    if (!document.getElementById('galBox').classList.contains('open')) return;
+    if (e.key === 'ArrowLeft') galleryStep(-1);
+    if (e.key === 'ArrowRight') galleryStep(1);
+});
+const _origNavigateToGal = navigateTo;
+navigateTo = function(pageId) {
+    closeGallery();
+    _origNavigateToGal(pageId);
+    if (pageId === 'videoSection') loadGallery();
+};
+
+// --- Admin ---
+let galAdmin = null, galBusy = false;
+async function galleryAdminApi(action, data) {
+    const res = await fetch('/.netlify/functions/gallery-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ action: action }, data))
+    });
+    if (res.status === 401) { sessionExpired(); throw new Error('Innskráning útrunnin'); }
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok || !result.ok) throw new Error(result.error || 'Villa kom upp. Reyndu aftur.');
+    return result;
+}
+async function loadGalleryAdmin() {
+    if (galBusy) return;
+    try { galAdmin = await galleryAdminApi('status'); renderGalleryAdmin(); }
+    catch (e) {
+        document.getElementById('galleryAdmin').innerHTML = `<div class="admin-empty"><p style="margin-bottom:14px">${escHtml(e.message)}</p>
+            <button class="admin-btn admin-btn-secondary" onclick="loadGalleryAdmin()">Reyna aftur</button></div>`;
+    }
+}
+function renderGalleryAdmin() {
+    const g = galAdmin, hidden = new Set(g.hidden);
+    const err = g.check && g.check.error ? `<p class="admin-error" role="alert">${escHtml(g.check.error)}</p>` : '';
+    const card = g.connected ? `
+        <div class="admin-card">
+            <h4>Tengt við @${escHtml(g.account)}</h4>
+            <p>Nýjar myndir sækjast sjálfkrafa á mánudögum og fimmtudögum kl. 8.${g.check ? ' Síðast athugað ' + formatDate(g.check.at) + '.' : ''}</p>
+            ${err}
+            <div class="btn-row">
+                <button class="admin-btn admin-btn-primary" id="galSyncBtn" onclick="gallerySync()"><i class="fas fa-sync"></i> Sækja nýjar myndir núna</button>
+                <button class="admin-btn admin-btn-danger" onclick="galleryDisconnect()">Aftengja Instagram</button>
+            </div>
+        </div>` : `
+        <div class="admin-card">
+            <h4>Tengja Instagram</h4>
+            <p>Þetta þarf aðeins að gera einu sinni. Eftir það sækjast nýjar myndir sjálfkrafa tvisvar í viku.</p>
+            <ol class="admin-steps">
+                <li>Gakktu úr skugga um að @${escHtml(g.account)} sé fyrirtækja- eða höfundareikningur (Professional account) á Instagram.</li>
+                <li>Opnaðu <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Meta App Dashboard</a>, búðu til app og veldu Instagram.</li>
+                <li>Veldu <strong>API setup with Instagram login</strong> og bættu @${escHtml(g.account)} við undir <strong>Generate access tokens</strong>.</li>
+                <li>Smelltu á <strong>Generate token</strong>, afritaðu lykilinn og límdu hann hér.</li>
+            </ol>
+            <div class="admin-field"><label for="adm-igToken">Aðgangslykill (access token)</label><input type="password" id="adm-igToken" autocomplete="off"><p class="admin-hint">Lykillinn geymist á netþjóninum og birtist aldrei á vefnum.</p></div>
+            <div class="btn-row"><button class="admin-btn admin-btn-primary" id="galConnectBtn" onclick="galleryConnect()"><i class="fas fa-link"></i> Tengja og sækja allar myndir</button></div>
+        </div>`;
+    const grid = g.items.length ? `
+        <h3 class="admin-list-head">${g.items.length} ${g.items.length % 10 === 1 && g.items.length % 100 !== 11 ? 'mynd' : 'myndir'}${hidden.size ? ', þar af ' + g.items.filter(x => hidden.has(x.id)).length + ' faldar' : ''}</h3>
+        <div class="adm-gal">${g.items.map(it => { const h = hidden.has(it.id); return `
+            <div class="adm-gal-item${h ? ' is-hidden' : ''}">${galThumbHtml(it.id, 260, galAlt(it))}
+                <button class="admin-btn admin-btn-secondary" onclick="galleryHide('${escAttr(it.id)}', ${!h})">${h ? 'Birta aftur' : 'Fela'}</button>
+            </div>`; }).join('')}</div>` : (g.connected ? '<div class="admin-empty">Engar myndir hafa verið sóttar enn.</div>' : '');
+    document.getElementById('galleryAdmin').innerHTML = card + grid;
+}
+async function galleryConnect() {
+    const token = document.getElementById('adm-igToken').value.trim();
+    if (!token) { showToast('Límdu lykilinn í reitinn', 'error'); return; }
+    const btn = document.getElementById('galConnectBtn');
+    btn.disabled = true;
+    try { await galleryAdminApi('connect', { token: token }); }
+    catch (e) { btn.disabled = false; showToast(e.message, 'error'); return; }
+    galAdmin.connected = true; galAdmin.check = null;
+    renderGalleryAdmin();
+    gallerySync();
+}
+// The first import can take several rounds: repeat until nothing remains
+async function gallerySync() {
+    if (galBusy) return;
+    galBusy = true;
+    const btn = document.getElementById('galSyncBtn');
+    const label = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sækir myndir...';
+    let added = 0, message = '', type = 'success';
+    try {
+        for (;;) {
+            const r = await galleryAdminApi('sync');
+            added += r.added;
+            if (!r.remaining || !r.added) break;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${r.total} sóttar, ${r.remaining} eftir...`;
+        }
+        message = added ? added + ' nýjar myndir sóttar' : 'Engar nýjar myndir';
+    } catch (e) { message = e.message; type = 'error'; }
+    galBusy = false;
+    btn.disabled = false; btn.innerHTML = label;
+    galItems = null; // the public page reloads the list
+    showToast(message, type);
+    loadGalleryAdmin();
+}
+async function galleryHide(id, hide) {
+    try { await galleryAdminApi('hide', { id: id, hidden: hide }); }
+    catch (e) { showToast(e.message, 'error'); return; }
+    galAdmin.hidden = hide ? galAdmin.hidden.concat(id) : galAdmin.hidden.filter(x => x !== id);
+    galItems = null;
+    renderGalleryAdmin();
+    showToast(hide ? 'Mynd falin' : 'Mynd birt', 'success');
+}
+async function galleryDisconnect() {
+    if (!confirm('Aftengja Instagram? Myndirnar sem eru komnar inn haldast, en nýjar sækjast ekki.')) return;
+    try { await galleryAdminApi('disconnect'); }
+    catch (e) { showToast(e.message, 'error'); return; }
+    loadGalleryAdmin();
 }
 
 // ============================================================

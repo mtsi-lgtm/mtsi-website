@@ -52,15 +52,15 @@ function sessionCookie(auth) {
 const clearCookie = () => `${COOKIE}=; ${COOKIE_ATTRS}; Max-Age=0`;
 
 // True when the request carries a valid, unexpired session that was issued
-// after the last password change.
-async function hasSession(event) {
+// after the last password change. Newer-style functions pass their own store.
+async function hasSession(event, store) {
   const raw = (event.headers && (event.headers.cookie || event.headers.Cookie)) || "";
   const part = raw.split(";").map((s) => s.trim()).find((s) => s.startsWith(COOKIE + "="));
   if (!part) return false;
   const [payload, sig] = part.slice(COOKIE.length + 1).split(".");
   const issued = Number(payload);
   if (!sig || !Number.isFinite(issued)) return false;
-  const auth = await loadAuth(adminStore(event));
+  const auth = await loadAuth(store || adminStore(event));
   if (!auth || !safeEqual(sig, sign(auth.secret, payload))) return false;
   return issued >= (auth.validFrom || 0) && Date.now() - issued < SESSION_MS;
 }
