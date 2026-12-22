@@ -654,52 +654,93 @@
         .admin-fab:hover { transform:scale(1.08) rotate(15deg); }
         .admin-fab:active { transform:scale(.96); }
 
+        /* Full-page workspace: sidebar + scrolling main area */
         .admin-panel {
-            position:fixed; top:0; right:-500px; width:472px; height:100vh; height:100dvh;
-            background:#f7f7fa;
-            box-shadow:-30px 0 90px -20px rgba(0,0,0,.55);
-            z-index:10001; transition:right .6s var(--ease); overflow-y:auto;
+            position:fixed; inset:0; z-index:9600;
+            display:grid; grid-template-columns:252px minmax(0,1fr);
+            background:#f4f5f8; color:#3a4056;
+            visibility:hidden; opacity:0; transform:translateY(10px);
+            transition:opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s;
         }
-        .admin-panel.open { right:0; }
-        .admin-panel-header {
-            background:linear-gradient(135deg,#101d45,#0a1128);
-            padding:22px 26px; color:#fff;
-            display:flex; align-items:center; justify-content:space-between;
-            position:sticky; top:0; z-index:2;
-        }
-        .admin-panel-header h3 { font-family:var(--display); font-size:16px; font-weight:600; letter-spacing:.01em; }
-        .admin-panel-close { background:none; border:none; color:#fff; font-size:22px; cursor:pointer; opacity:.7; transition:opacity .3s; }
-        .admin-panel-close:hover { opacity:1; }
-        .admin-panel-body { padding:22px; }
+        .admin-panel.open { visibility:visible; opacity:1; transform:none; transition:opacity .3s var(--ease), transform .3s var(--ease); }
+        html.admin-open, html.admin-open body { overflow:hidden; }
+        html.admin-open .top-header, html.admin-open .main-nav, html.admin-open .page-view,
+        html.admin-open .footer, html.admin-open .cookie-bar, html.admin-open .admin-toolbar { visibility:hidden; }
+        html.admin-open .toast { bottom:88px; }
 
-        .admin-tabs { display:flex; gap:4px; background:#ebecf1; padding:4px; border-radius:14px; margin-bottom:22px; overflow-x:auto; }
+        .admin-side { background:#0b1330; color:#c5cce0; display:flex; flex-direction:column; min-height:0; overflow-y:auto; padding:22px 14px 16px; }
+        .admin-brand { display:flex; align-items:center; gap:12px; padding:0 10px 20px; }
+        .admin-brand img { width:40px; height:40px; border-radius:50%; background:#fff; object-fit:contain; flex-shrink:0; }
+        .admin-brand strong { display:block; font-family:var(--display); font-size:17px; font-weight:600; color:#fff; line-height:1.2; }
+        .admin-brand span { font-size:12px; color:#98a3c2; }
+        .admin-tabs { display:flex; flex-direction:column; gap:2px; flex:1; }
+        .admin-tabs-label { font-size:12px; font-weight:600; color:#8d98b8; padding:16px 12px 6px; }
+        .admin-tabs-label:first-child { padding-top:0; }
         .admin-tab {
-            padding:9px 14px; font-size:11px; font-weight:700; font-family:var(--sans);
-            color:#7c8194; background:none; border:none; border-radius:10px;
-            cursor:pointer; text-transform:uppercase; letter-spacing:.05em; white-space:nowrap;
-            transition:all .35s var(--ease);
+            display:flex; align-items:center; gap:12px; width:100%; min-height:42px; padding:0 12px;
+            font-size:14px; font-weight:600; font-family:var(--sans); text-align:left; white-space:nowrap;
+            color:#c5cce0; background:none; border:none; border-radius:10px; cursor:pointer;
+            transition:background .2s var(--ease), color .2s var(--ease);
         }
-        .admin-tab:hover { color:#1a2547; }
-        .admin-tab.active { color:#1a2547; background:#fff; box-shadow:0 2px 8px rgba(16,21,39,.08); }
+        .admin-tab i { width:18px; text-align:center; font-size:14px; color:#8d98b8; }
+        .admin-tab:hover { background:rgba(255,255,255,.06); color:#fff; }
+        .admin-tab.active { background:rgba(255,255,255,.12); color:#fff; }
+        .admin-tab.active i { color:var(--gold); }
+        .admin-tab-badge { display:none; margin-left:auto; min-width:20px; padding:1px 6px; border-radius:10px; background:#c43030; color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+        .admin-side-foot { margin-top:16px; padding-top:12px; border-top:1px solid rgba(255,255,255,.1); }
+
+        .admin-main { min-width:0; min-height:0; overflow-y:auto; display:flex; flex-direction:column; }
+        .admin-topbar {
+            position:sticky; top:0; z-index:5; flex-shrink:0;
+            display:flex; align-items:center; justify-content:space-between; gap:16px;
+            padding:16px clamp(18px,3vw,40px); background:#fff; border-bottom:1px solid #e1e4ec;
+        }
+        .admin-topbar h2 { font-family:var(--display); font-size:22px; font-weight:600; color:#101527; line-height:1.25; }
+        .admin-topbar p { font-size:13px; color:#626980; margin-top:2px; }
+        .admin-topbar-actions { display:flex; align-items:center; gap:14px; flex-shrink:0; }
+        .admin-save-status { font-size:13px; font-weight:600; color:#626980; white-space:nowrap; }
+        .admin-save-status.ok { color:#25702f; }
+        .admin-save-status.err { color:#b32626; }
+        .admin-panel-body { width:100%; max-width:1280px; padding:26px clamp(18px,3vw,40px) 60px; }
+
         .admin-tab-content { display:none; }
-        .admin-tab-content.active { display:block; animation:ddIn .45s var(--ease) both; }
+        .admin-tab-content.active { display:block; }
+        .admin-actionbar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+        .admin-actionbar p { font-size:13.5px; color:#626980; }
+        .admin-actionbar .admin-btn { margin-left:auto; }
+        .admin-cols { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:20px; align-items:start; }
+        .admin-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px; }
+        .admin-grid .full { grid-column:1/-1; }
+        .admin-card { background:#fff; border:1px solid #e1e4ec; border-radius:14px; padding:22px; margin-bottom:20px; }
+        .admin-card > h4, .admin-list-head { font-size:15px; font-weight:700; color:#101527; margin-bottom:14px; }
+        .admin-card > p { font-size:13.5px; color:#626980; margin:-8px 0 16px; }
+        .admin-list-head { margin:26px 0 12px; }
+        .admin-list-head:first-child { margin-top:0; }
+        .admin-hint { font-size:12.5px; color:#626980; margin-top:7px; line-height:1.5; }
+        .admin-card > .btn-row:last-child, .admin-card > .admin-field:last-child { margin-bottom:0; }
+        .admin-stat-row { display:grid; grid-template-columns:120px minmax(0,1fr) 42px; gap:10px; margin-bottom:10px; }
+        .admin-stat-row input { min-width:0; padding:10px 14px; border:1.5px solid #d9dde7; border-radius:10px; font-size:14px; font-family:var(--sans); color:#101527; }
 
         .admin-field { margin-bottom:18px; }
-        .admin-field label { display:block; font-size:10px; font-weight:700; color:#8a8f9f; text-transform:uppercase; letter-spacing:.1em; margin-bottom:7px; }
+        .admin-field label { display:block; font-size:13px; font-weight:600; color:#3a4056; margin-bottom:7px; }
         .admin-field input, .admin-field textarea, .admin-field select {
             width:100%; padding:11px 14px;
-            border:1.5px solid #e7e8ee; border-radius:12px; background:#fff;
-            font-size:13px; font-family:var(--sans); outline:none;
+            border:1.5px solid #d9dde7; border-radius:10px; background:#fff; color:#101527;
+            font-size:14px; line-height:1.5; font-family:var(--sans); outline:none;
             transition:border-color .3s var(--ease);
         }
         .admin-field input:focus, .admin-field textarea:focus { border-color:#3b5fd9; }
         .admin-field textarea { min-height:80px; resize:vertical; }
         .admin-btn {
-            padding:10px 20px; border:none; border-radius:999px;
-            font-size:11.5px; font-weight:700; font-family:var(--sans); letter-spacing:.03em;
+            min-height:40px; padding:9px 18px; border:1.5px solid transparent; border-radius:999px;
+            font-size:13px; font-weight:700; font-family:var(--sans); white-space:nowrap; text-decoration:none;
+            display:inline-flex; align-items:center; justify-content:center; gap:8px;
             cursor:pointer; transition:all .35s var(--ease);
         }
         .admin-btn:active { transform:scale(.97); }
+        .admin-btn-icon { width:40px; padding:0; }
+        .admin-panel :focus-visible, .ap-modal :focus-visible { outline:2px solid #3b5fd9; outline-offset:2px; }
+        .admin-side :focus-visible { outline-color:var(--gold); }
         .admin-btn-primary { background:linear-gradient(135deg,#2c4fc4,#182f7e); color:#fff; box-shadow:0 8px 20px -8px rgba(44,79,196,.5); }
         .admin-btn-primary:hover { filter:brightness(1.12); }
         .admin-btn-danger { background:#fceded; color:#c43030; border:1px solid #f3caca; }
@@ -710,15 +751,22 @@
         .admin-btn-gold:hover { filter:brightness(1.06); }
         .btn-row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
 
-        .admin-item { background:#fff; border:1.5px solid #e7e8ee; border-radius:16px; padding:16px; margin-bottom:12px; position:relative; transition:border-color .3s var(--ease); }
-        .admin-item:hover { border-color:#c6cad6; }
-        .admin-item h4 { font-size:13.5px; font-weight:700; color:#101527; margin-bottom:4px; }
-        .admin-item p { font-size:12px; color:#8a8f9f; }
-        .admin-item-actions { display:flex; gap:6px; margin-top:10px; }
-        .admin-item .badge { display:inline-block; background:#e8edfb; color:#2c4fc4; font-size:10px; font-weight:700; padding:2px 9px; border-radius:99px; margin-right:6px; }
+        .admin-item { display:flex; align-items:center; gap:16px; background:#fff; border:1px solid #e1e4ec; border-radius:14px; padding:14px 16px; margin-bottom:10px; transition:border-color .2s var(--ease); }
+        .admin-item:hover { border-color:#b9c0d0; }
+        .admin-item-main { flex:1; min-width:0; }
+        .admin-item h4 { font-size:15px; font-weight:700; color:#101527; line-height:1.35; overflow-wrap:anywhere; }
+        .admin-item p { font-size:13px; color:#626980; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .admin-item-meta { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin-bottom:4px; font-size:12.5px; color:#626980; }
+        .admin-item-actions { display:flex; gap:8px; flex-shrink:0; }
+        .admin-item .badge { display:inline-block; background:#e8edfb; color:#2c4fc4; font-size:12px; font-weight:700; padding:1px 9px; border-radius:99px; }
+        .admin-item .badge.mot { background:#fdf5df; color:#7d5c06; }
+        .admin-item .badge.annad { background:#eceef3; color:#4d5469; }
+        .admin-thumb { width:84px; height:60px; border-radius:8px; object-fit:cover; background:#eceef3; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:#8a91a5; font-size:17px; }
+        .admin-thumb.round { width:44px; height:44px; border-radius:50%; object-fit:contain; }
         .admin-item[draggable="true"] { cursor:grab; }
         .admin-item.dragging { opacity:.45; border-color:#3b5fd9; cursor:grabbing; }
-        .news-drag-handle { position:absolute; top:16px; right:16px; color:#c6cad6; font-size:14px; pointer-events:none; }
+        .news-drag-handle { color:#a3a9ba; font-size:14px; pointer-events:none; }
+        .admin-empty { padding:32px 20px; text-align:center; font-size:14px; color:#626980; background:#fff; border:1px dashed #cfd4e0; border-radius:14px; }
 
         .editable-highlight { outline:2px dashed var(--gold) !important; outline-offset:5px; cursor:pointer; position:relative; }
         .editable-highlight::after {
@@ -754,7 +802,7 @@
         .img-upload-area:hover { border-color:#3b5fd9; background:#f4f6fd; }
         .img-upload-area.has-image { border-style:solid; border-color:#58c46a; padding:8px; }
         .img-upload-area img { max-width:100%; max-height:150px; border-radius:8px; display:block; margin:0 auto; }
-        .img-upload-area .upload-placeholder { color:#9ba0b0; font-size:12px; }
+        .img-upload-area .upload-placeholder { color:#626980; font-size:13px; }
         .img-upload-area .upload-placeholder i { font-size:26px; display:block; margin-bottom:8px; color:#c9cdd9; }
         .img-remove-btn {
             position:absolute; top:6px; right:6px;
@@ -764,52 +812,53 @@
         }
 
         /* ===== ADMIN: APPLICATIONS ===== */
-        .ap-stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px; }
-        .ap-stat { background:#fff; border:1.5px solid #e7e8ee; border-radius:14px; padding:12px; }
-        .ap-stat-label { font-size:9px; text-transform:uppercase; letter-spacing:.1em; color:#8a8f9f; margin-bottom:4px; font-weight:700; }
-        .ap-stat-value { font-size:20px; font-weight:700; font-family:var(--display); color:#101527; }
+        .ap-stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+        .ap-stat { background:#fff; border:1.5px solid #e7e8ee; border-radius:14px; padding:14px 18px; }
+        .ap-stat-label { font-size:13px; color:#626980; margin-bottom:4px; font-weight:600; }
+        .ap-stat-value { font-size:26px; font-weight:700; font-family:var(--display); color:#101527; }
         .ap-stat-value.pending { color:#b8860b; }
         .ap-stat-value.approved { color:#2d8a3c; }
         .ap-stat-value.rejected { color:#c43030; }
         .ap-toolbar { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
-        .ap-search { flex:1; min-width:160px; padding:9px 14px; border:1.5px solid #e7e8ee; border-radius:999px; font-size:13px; font-family:var(--sans); outline:none; background:#fff; transition:border-color .3s var(--ease); }
+        .ap-search { flex:1; min-width:160px; padding:10px 18px; border:1.5px solid #d9dde7; border-radius:999px; font-size:14px; font-family:var(--sans); outline:none; background:#fff; transition:border-color .3s var(--ease); }
         .ap-search:focus { border-color:#3b5fd9; }
         .ap-filter-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
-        .ap-filter { padding:6px 14px; border-radius:99px; border:1.5px solid #e7e8ee; background:#fff; font-size:11px; font-weight:700; font-family:var(--sans); color:#8a8f9f; cursor:pointer; transition:all .3s var(--ease); }
+        .ap-filter { min-height:36px; padding:6px 16px; border-radius:99px; border:1.5px solid #d9dde7; background:#fff; font-size:13px; font-weight:600; font-family:var(--sans); color:#4d5469; cursor:pointer; transition:all .3s var(--ease); }
         .ap-filter:hover { color:#2c4fc4; border-color:#2c4fc4; }
         .ap-filter.active { background:#e8edfb; border-color:#2c4fc4; color:#2c4fc4; }
         .ap-table-wrap { overflow-x:auto; border:1.5px solid #e7e8ee; border-radius:14px; background:#fff; }
-        .ap-table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; }
-        .ap-table th { text-align:left; font-size:9.5px; text-transform:uppercase; letter-spacing:.1em; color:#8a8f9f; padding:11px 12px; background:#f7f7fa; border-bottom:1.5px solid #e7e8ee; font-weight:700; }
-        .ap-table td { padding:12px; border-bottom:1px solid #f0f1f4; color:#3a4056; vertical-align:middle; }
+        .ap-table { width:100%; min-width:760px; border-collapse:collapse; font-size:14px; background:#fff; }
+        .ap-table th { text-align:left; font-size:13px; color:#626980; padding:12px 16px; background:#f7f7fa; border-bottom:1.5px solid #e7e8ee; font-weight:700; }
+        .ap-table td { padding:13px 16px; border-bottom:1px solid #f0f1f4; color:#3a4056; vertical-align:middle; }
         .ap-table tbody tr { cursor:pointer; transition:background .2s; }
         .ap-table tbody tr:hover td { background:#f7f8fc; }
         .ap-table tbody tr:last-child td { border-bottom:none; }
-        .ap-tag { display:inline-block; padding:3px 10px; border-radius:99px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+        .ap-tag { display:inline-block; padding:3px 11px; border-radius:99px; font-size:12px; font-weight:700; white-space:nowrap; }
         .ap-tag.pending  { background:#fdf5df; color:#96700a; }
         .ap-tag.approved { background:#e5f6e8; color:#25702f; }
         .ap-tag.rejected { background:#fbe7e7; color:#a82626; }
         .ap-tag.contacted{ background:#e6eefb; color:#1e4796; }
-        .ap-empty { text-align:center; padding:40px 20px; color:#9ba0b0; font-size:13px; background:#f7f7fa; border-radius:14px; }
+        .ap-empty { text-align:center; padding:40px 20px; color:#626980; font-size:14px; background:#fff; border:1px dashed #cfd4e0; border-radius:14px; }
 
         .ap-modal-overlay { position:fixed; inset:0; background:rgba(4,6,11,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); z-index:10050; display:none; align-items:center; justify-content:center; padding:20px; }
         .ap-modal-overlay.open { display:flex; }
-        .ap-modal { background:#fdfdfe; border-radius:24px; max-width:640px; width:100%; max-height:90vh; overflow-y:auto; box-shadow:0 40px 120px -24px rgba(0,0,0,.7); animation:ddIn .5s var(--ease) both; }
-        .ap-modal-hdr { background:linear-gradient(135deg,#101d45,#0a1128); color:#fff; padding:22px 26px; border-radius:24px 24px 0 0; display:flex; justify-content:space-between; align-items:flex-start; }
-        .ap-modal-hdr h3 { font-family:var(--display); font-size:17px; font-weight:600; margin-bottom:4px; }
-        .ap-modal-hdr .ap-modal-meta { font-size:11px; opacity:.7; }
-        .ap-modal-close { background:none; border:none; color:#fff; font-size:24px; cursor:pointer; opacity:.7; line-height:1; }
+        .ap-modal { background:#fdfdfe; border-radius:20px; max-width:720px; width:100%; max-height:92vh; max-height:92dvh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 40px 120px -24px rgba(0,0,0,.7); animation:ddIn .5s var(--ease) both; }
+        .ap-modal-hdr, .ap-modal-header { background:#0b1330; color:#fff; padding:18px 26px; flex-shrink:0; display:flex; justify-content:space-between; align-items:flex-start; }
+        .ap-modal-hdr h3, .ap-modal-header h3 { font-family:var(--display); font-size:18px; font-weight:600; margin-bottom:4px; }
+        .ap-modal-meta { font-size:13px; color:#b4bdd6; }
+        .ap-modal-close { background:none; border:none; color:#fff; width:40px; height:40px; margin:-4px -10px 0 0; flex-shrink:0; font-size:24px; cursor:pointer; opacity:.8; line-height:1; }
         .ap-modal-close:hover { opacity:1; }
-        .ap-modal-body { padding:22px 26px; }
-        .ap-modal-section-title { font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:#2c4fc4; font-weight:700; margin:18px 0 10px; padding-bottom:7px; border-bottom:1px solid #f0f1f4; }
+        .ap-modal-body { padding:22px 26px; overflow-y:auto; flex:1; min-height:0; }
+        .ap-modal-section-title { font-size:14px; color:#2c4fc4; font-weight:700; margin:18px 0 10px; padding-bottom:7px; border-bottom:1px solid #f0f1f4; }
         .ap-modal-section-title:first-child { margin-top:0; }
         .ap-modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
         .ap-modal-field { display:flex; flex-direction:column; }
-        .ap-modal-field label { font-size:9.5px; font-weight:700; color:#8a8f9f; text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; }
-        .ap-modal-field input, .ap-modal-field textarea, .ap-modal-field select { padding:9px 12px; border:1.5px solid #e7e8ee; border-radius:10px; font-size:13px; font-family:var(--sans); outline:none; background:#fff; }
+        .ap-modal-field label { font-size:13px; font-weight:600; color:#3a4056; margin-bottom:6px; }
+        .ap-modal-field input, .ap-modal-field textarea, .ap-modal-field select { width:100%; padding:10px 13px; border:1.5px solid #d9dde7; border-radius:10px; font-size:14px; line-height:1.5; font-family:var(--sans); color:#101527; outline:none; background:#fff; }
+        .ap-modal-field textarea { resize:vertical; }
         .ap-modal-field input:focus, .ap-modal-field textarea:focus, .ap-modal-field select:focus { border-color:#3b5fd9; }
         .ap-modal-field.full { grid-column:1/-1; }
-        .ap-modal-footer { padding:16px 26px; border-top:1px solid #f0f1f4; display:flex; justify-content:space-between; align-items:center; gap:8px; background:#f7f7fa; border-radius:0 0 24px 24px; }
+        .ap-modal-footer { padding:16px 26px; border-top:1px solid #f0f1f4; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#f7f7fa; flex-shrink:0; }
 
         /* ===== RESPONSIVE ===== */
         @media(max-width:1024px){
@@ -839,7 +888,6 @@
             .about-grid { grid-template-columns:1fr; gap:36px; }
             .footer-inner { grid-template-columns:1fr; gap:36px; }
             .admin-login-btn { font-size:10px; padding:8px 13px; }
-            .admin-panel { width:100%; right:-102%; }
             .signup-grid { grid-template-columns:1fr; }
             .form-shell-core { padding:24px 18px; }
             .ap-stat-grid { grid-template-columns:repeat(2,1fr); }
@@ -847,6 +895,37 @@
             .cookie-bar { border-radius:20px; font-size:12px; padding:12px 18px; flex-wrap:wrap; text-align:center; }
             .form-actions { justify-content:stretch; }
             .form-actions .btn-ghost, .form-actions .btn-primary { flex:1; justify-content:center; text-align:center; }
+        }
+
+        /* Admin on tablets and phones: the sidebar becomes a tab strip on top */
+        @media(max-width:900px){
+            .admin-panel { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+            .admin-side { flex-direction:row; align-items:center; padding:8px 12px; gap:8px; overflow-x:auto; overflow-y:hidden; }
+            .admin-brand, .admin-tabs-label { display:none; }
+            .admin-tabs { flex-direction:row; flex:none; }
+            .admin-tab { width:auto; min-height:44px; }
+            .admin-side-foot { margin:0; padding:0; border:none; flex:none; }
+            .admin-cols { grid-template-columns:minmax(0,1fr); gap:0; }
+            .admin-topbar p { display:none; }
+        }
+        @media(max-width:600px){
+            .admin-topbar { padding:12px 16px; }
+            .admin-topbar h2 { font-size:19px; }
+            .admin-topbar-actions { gap:10px; }
+            .admin-save-status { white-space:normal; text-align:right; font-size:12px; }
+            .admin-panel-body { padding:18px 16px 40px; }
+            .admin-card { padding:18px 16px; }
+            .admin-grid { grid-template-columns:minmax(0,1fr); }
+            .admin-item { flex-wrap:wrap; gap:12px; }
+            .admin-item-actions { width:100%; }
+            .admin-item-actions .admin-btn-secondary { flex:1; }
+            .news-drag-handle, .admin-drag-hint { display:none; }
+            .admin-field input, .admin-field textarea, .admin-field select, .admin-stat-row input,
+            .ap-search, .ap-modal-field input, .ap-modal-field textarea, .ap-modal-field select { font-size:16px; }
+            .admin-stat-row { grid-template-columns:84px minmax(0,1fr) 42px; }
+            .ap-modal-overlay { padding:0; align-items:stretch; }
+            .ap-modal { max-width:none !important; max-height:none; border-radius:0; }
+            .ap-modal-hdr, .ap-modal-header, .ap-modal-body, .ap-modal-footer { padding-left:16px; padding-right:16px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1278,170 +1357,202 @@
 
 <!-- ===== ADMIN FAB ===== -->
 <div class="admin-toolbar" id="adminToolbar">
-    <button class="admin-fab" onclick="toggleAdminPanel()" title="Opna stjórnborð"><i class="fas fa-cog"></i></button>
+    <button class="admin-fab" onclick="openAdminPanel()" title="Opna stjórnborð"><i class="fas fa-cog"></i></button>
 </div>
 
-<!-- ===== ADMIN PANEL ===== -->
-<div class="admin-panel" id="adminPanel">
-    <div class="admin-panel-header">
-        <h3><i class="fas fa-tools"></i> Stjórnborð MTSÍ</h3>
-        <button class="admin-panel-close" onclick="toggleAdminPanel()">&times;</button>
+<!-- ===== ADMIN PANEL (full page, route: #stjornbord/<flipi>) ===== -->
+<div class="admin-panel" id="adminPanel" role="region" aria-label="Stjórnborð">
+    <div class="admin-side">
+        <div class="admin-brand">
+            <img id="adminBrandLogo" alt="" style="display:none">
+            <div><strong>MTSÍ</strong><span>Stjórnborð</span></div>
+        </div>
+        <div class="admin-tabs" id="adminTabs">
+            <div class="admin-tabs-label">Daglegt</div>
+            <button type="button" class="admin-tab active" data-tab="tab-news" data-slug="frettir"><i class="fas fa-newspaper"></i>Fréttir</button>
+            <button type="button" class="admin-tab" data-tab="tab-calendar" data-slug="dagatal"><i class="fas fa-calendar-alt"></i>Dagatal</button>
+            <button type="button" class="admin-tab" data-tab="tab-applications" data-slug="umsoknir"><i class="fas fa-clipboard-check"></i>Umsóknir<span class="admin-tab-badge" id="adm-appBadge">0</span></button>
+            <div class="admin-tabs-label">Vefurinn</div>
+            <button type="button" class="admin-tab" data-tab="tab-hero" data-slug="forsida"><i class="fas fa-home"></i>Forsíða</button>
+            <button type="button" class="admin-tab" data-tab="tab-clubs" data-slug="felog"><i class="fas fa-users"></i>Félög</button>
+            <button type="button" class="admin-tab" data-tab="tab-about" data-slug="um-okkur"><i class="fas fa-info-circle"></i>Um okkur</button>
+            <button type="button" class="admin-tab" data-tab="tab-pages" data-slug="sidur"><i class="fas fa-file-alt"></i>Síður</button>
+            <button type="button" class="admin-tab" data-tab="tab-nav" data-slug="valmynd"><i class="fas fa-bars"></i>Valmynd</button>
+            <button type="button" class="admin-tab" data-tab="tab-footer" data-slug="fotur"><i class="fas fa-grip-lines"></i>Fótur</button>
+            <div class="admin-tabs-label">Kerfi</div>
+            <button type="button" class="admin-tab" data-tab="tab-settings" data-slug="stillingar"><i class="fas fa-cog"></i>Stillingar</button>
+        </div>
+        <div class="admin-side-foot">
+            <button type="button" class="admin-tab" id="adminLogoutBtn" onclick="adminLogout()"><i class="fas fa-sign-out-alt"></i>Útskrá</button>
+        </div>
+    </div>
+
+    <div class="admin-main" id="adminMain">
+    <div class="admin-topbar">
+        <div>
+            <h2 id="adminTitle">Fréttir</h2>
+            <p id="adminDesc"></p>
+        </div>
+        <div class="admin-topbar-actions">
+            <span class="admin-save-status" id="adminSaveStatus" role="status"></span>
+            <button type="button" class="admin-btn admin-btn-secondary" onclick="closeAdminPanel()"><i class="fas fa-arrow-left"></i> Á vefinn</button>
+        </div>
     </div>
     <div class="admin-panel-body">
-        <div class="admin-tabs" id="adminTabs">
-            <button class="admin-tab active" data-tab="tab-hero">Forsíða</button>
-            <button class="admin-tab" data-tab="tab-applications"><i class="fas fa-clipboard-check" style="font-size:11px;margin-right:4px"></i>Umsóknir <span id="adm-appBadge" style="display:none;background:#dc3232;color:#fff;font-size:9px;padding:1px 6px;border-radius:10px;margin-left:4px;font-weight:700">0</span></button>
-            <button class="admin-tab" data-tab="tab-news">Fréttir</button>
-            <button class="admin-tab" data-tab="tab-calendar">Dagatal</button>
-            <button class="admin-tab" data-tab="tab-clubs">Félög</button>
-            <button class="admin-tab" data-tab="tab-about">Um okkur</button>
-            <button class="admin-tab" data-tab="tab-nav">Valmynd</button>
-
-            <button class="admin-tab" data-tab="tab-footer">Fótur</button>
-            <button class="admin-tab" data-tab="tab-pages">Síður</button>
-            <button class="admin-tab" data-tab="tab-settings">Stillingar</button>
-        </div>
-
-        <!-- TAB: Hero -->
-        <div class="admin-tab-content active" id="tab-hero">
-            <h4 style="color:#003897;margin-bottom:12px"><i class="fas fa-image"></i> Merki (Logo)</h4>
-            <div class="admin-field">
-                <label>Hlaða upp merki / logo</label>
-                <div class="img-upload-area" id="logoUploadArea" onclick="document.getElementById('logoFileInput').click()">
-                    <div class="upload-placeholder" id="logoPlaceholder"><i class="fas fa-cloud-upload-alt"></i>Smelltu til að velja mynd<br><small>PNG, JPG, SVG — mælt með gagnsæjum bakgrunni</small></div>
-                    <img id="logoPreview" style="display:none;max-height:80px">
-                    <button class="img-remove-btn" id="logoRemoveBtn" style="display:none" onclick="event.stopPropagation();removeLogo()"><i class="fas fa-times"></i></button>
-                </div>
-                <input type="file" id="logoFileInput" accept="image/*" style="display:none" onchange="handleLogoUpload(event)">
-            </div>
-
-            <hr style="border:none;border-top:1px solid #e8e8e8;margin:20px 0">
-            <h4 style="color:#003897;margin-bottom:12px"><i class="fas fa-panorama"></i> Forsíðuborði (Hero Banner)</h4>
-            <div class="admin-field">
-                <label>Bakgrunnsmynd forsíðuborða</label>
-                <div class="img-upload-area" id="heroBgUploadArea" onclick="document.getElementById('heroBgFileInput').click()">
-                    <div class="upload-placeholder" id="heroBgPlaceholder"><i class="fas fa-cloud-upload-alt"></i>Smelltu til að velja bakgrunnsmynd<br><small>Breiðmynd (1400x400+) virkar best</small></div>
-                    <img id="heroBgPreview" style="display:none;max-height:120px">
-                    <button class="img-remove-btn" id="heroBgRemoveBtn" style="display:none" onclick="event.stopPropagation();removeHeroBg()"><i class="fas fa-times"></i></button>
-                </div>
-                <input type="file" id="heroBgFileInput" accept="image/*" style="display:none" onchange="handleHeroBgUpload(event)">
-            </div>
-
-            <hr style="border:none;border-top:1px solid #e8e8e8;margin:20px 0">
-            <h4 style="color:#003897;margin-bottom:12px"><i class="fas fa-globe"></i> Favicon (væfmerki)</h4>
-            <div class="admin-field">
-                <label>Hlaða upp favicon</label>
-                <div class="img-upload-area" id="faviconUploadArea" onclick="document.getElementById('faviconFile').click()" style="max-width:200px">
-                    <img id="faviconPreview" src="" alt="Favicon" style="max-height:64px;max-width:64px">
-                    <p style="margin-top:8px;color:#666;font-size:13px">Smelltu til að velja mynd</p>
-                </div>
-                <input type="file" id="faviconFile" accept="image/png,image/x-icon,image/svg+xml,image/*" style="display:none" onchange="handleFaviconUpload(event)">
-                <p style="margin-top:6px;color:#999;font-size:12px">Mælt með 32x32 eða 64x64 px mynd (PNG eða ICO)</p>
-            </div>
-
-            <h4 style="color:#003897;margin-bottom:12px"><i class="fas fa-pen"></i> Texti</h4>
-            <div class="admin-field"><label>Merki (Badge)</label><input id="adm-heroBadge" placeholder="t.d. IFMA aðildarsamband"></div>
-            <div class="admin-field"><label>Fyrirsögn (nota &lt;span&gt; fyrir gull lit)</label><input id="adm-heroTitle" placeholder="Velkomin á heimasíðu <span>MTSÍ</span>"></div>
-            <div class="admin-field"><label>Texti</label><textarea id="adm-heroText"></textarea></div>
-            <div class="btn-row"><button class="admin-btn admin-btn-primary" onclick="saveHero()"><i class="fas fa-save"></i> Vista allt</button></div>
-        </div>
-
-        <!-- TAB: Applications (federation team signups) -->
-        <div class="admin-tab-content" id="tab-applications">
-            <div id="adm-applicationsContent">
-                <div style="text-align:center;padding:30px;color:#888;font-size:13px">
-                    <i class="fas fa-spinner fa-spin" style="font-size:20px;color:#003897;margin-bottom:10px;display:block"></i>
-                    Hleður umsóknum...
-                </div>
-            </div>
-        </div>
 
         <!-- TAB: News -->
-        <div class="admin-tab-content" id="tab-news">
-            <div class="btn-row" style="margin-bottom:16px">
-                <button class="admin-btn admin-btn-gold" onclick="addNewsForm()"><i class="fas fa-plus"></i> Ný frétt</button>
+        <div class="admin-tab-content active" id="tab-news">
+            <div class="admin-actionbar">
+                <p class="admin-drag-hint">Dragðu fréttir til að breyta röðinni á forsíðunni.</p>
+                <button class="admin-btn admin-btn-primary" onclick="addNewsForm()"><i class="fas fa-plus"></i> Ný frétt</button>
             </div>
             <div id="newsAdminList"></div>
         </div>
 
         <!-- TAB: Calendar -->
         <div class="admin-tab-content" id="tab-calendar">
-            <div style="margin-bottom:16px">
-                <button class="admin-btn admin-btn-gold" onclick="addEventForm()"><i class="fas fa-plus"></i> Nýr viðburður</button>
+            <div class="admin-actionbar">
+                <button class="admin-btn admin-btn-primary" onclick="addEventForm()"><i class="fas fa-plus"></i> Nýr viðburður</button>
             </div>
             <div id="eventsAdminList"></div>
         </div>
 
+        <!-- TAB: Applications (federation team signups) -->
+        <div class="admin-tab-content" id="tab-applications">
+            <div id="adm-applicationsContent">
+                <div class="admin-empty"><i class="fas fa-spinner fa-spin"></i> Hleður umsóknum...</div>
+            </div>
+        </div>
+
+        <!-- TAB: Hero -->
+        <div class="admin-tab-content" id="tab-hero">
+            <div class="admin-cols">
+                <div class="admin-card">
+                    <h4>Texti á forsíðu</h4>
+                    <div class="admin-field"><label for="adm-heroBadge">Merki (badge)</label><input id="adm-heroBadge" placeholder="t.d. IFMA aðildarsamband"></div>
+                    <div class="admin-field"><label for="adm-heroTitle">Fyrirsögn</label><input id="adm-heroTitle" placeholder="Velkomin á heimasíðu <span>MTSÍ</span>"><p class="admin-hint">Orð innan &lt;span&gt; og &lt;/span&gt; birtast í gulllit.</p></div>
+                    <div class="admin-field"><label for="adm-heroText">Texti</label><textarea id="adm-heroText" rows="6"></textarea></div>
+                    <div class="btn-row"><button class="admin-btn admin-btn-primary" onclick="saveHero()"><i class="fas fa-save"></i> Vista texta</button></div>
+                </div>
+                <div class="admin-card">
+                    <h4>Myndir</h4>
+                    <p>Myndir vistast um leið og þær eru valdar.</p>
+                    <div class="admin-field">
+                        <label>Merki sambandsins (logo)</label>
+                        <div class="img-upload-area" id="logoUploadArea" onclick="document.getElementById('logoFileInput').click()">
+                            <div class="upload-placeholder" id="logoPlaceholder"><i class="fas fa-cloud-upload-alt"></i>Smelltu til að velja mynd</div>
+                            <img id="logoPreview" alt="" style="display:none;max-height:80px">
+                            <button class="img-remove-btn" id="logoRemoveBtn" aria-label="Fjarlægja merki" style="display:none" onclick="event.stopPropagation();removeLogo()"><i class="fas fa-times"></i></button>
+                        </div>
+                        <input type="file" id="logoFileInput" accept="image/*" style="display:none" onchange="handleLogoUpload(event)">
+                    </div>
+                    <div class="admin-field">
+                        <label>Bakgrunnsmynd forsíðuborða</label>
+                        <div class="img-upload-area" id="heroBgUploadArea" onclick="document.getElementById('heroBgFileInput').click()">
+                            <div class="upload-placeholder" id="heroBgPlaceholder"><i class="fas fa-cloud-upload-alt"></i>Smelltu til að velja breiðmynd<br><small>1400 x 400 px eða stærri</small></div>
+                            <img id="heroBgPreview" alt="" style="display:none;max-height:120px">
+                            <button class="img-remove-btn" id="heroBgRemoveBtn" aria-label="Fjarlægja bakgrunnsmynd" style="display:none" onclick="event.stopPropagation();removeHeroBg()"><i class="fas fa-times"></i></button>
+                        </div>
+                        <input type="file" id="heroBgFileInput" accept="image/*" style="display:none" onchange="handleHeroBgUpload(event)">
+                    </div>
+                    <div class="admin-field">
+                        <label>Vafratákn (favicon)</label>
+                        <div class="img-upload-area" id="faviconUploadArea" onclick="document.getElementById('faviconFile').click()">
+                            <img id="faviconPreview" src="" alt="" style="max-height:48px;max-width:48px">
+                            <p class="admin-hint">Smelltu til að velja mynd, 32 x 32 eða 64 x 64 px</p>
+                        </div>
+                        <input type="file" id="faviconFile" accept="image/png,image/x-icon,image/svg+xml,image/*" style="display:none" onchange="handleFaviconUpload(event)">
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- TAB: Clubs -->
         <div class="admin-tab-content" id="tab-clubs">
-            <div class="admin-field"><label>Titill hluta</label><input id="adm-clubsTitle"></div>
-            <div class="admin-field"><label>Undirtitill</label><input id="adm-clubsSubtitle"></div>
-            <div class="btn-row" style="margin-bottom:16px">
-                <button class="admin-btn admin-btn-gold" onclick="addClubForm()"><i class="fas fa-plus"></i> Nýtt félag</button>
+            <div class="admin-actionbar">
+                <button class="admin-btn admin-btn-primary" onclick="addClubForm()"><i class="fas fa-plus"></i> Nýtt félag</button>
             </div>
             <div id="clubsAdminList"></div>
+            <div class="admin-card" style="margin-top:26px">
+                <h4>Fyrirsögn hlutans á vefnum</h4>
+                <div class="admin-grid">
+                    <div class="admin-field"><label for="adm-clubsTitle">Titill</label><input id="adm-clubsTitle"></div>
+                    <div class="admin-field"><label for="adm-clubsSubtitle">Undirtitill</label><input id="adm-clubsSubtitle"></div>
+                </div>
+                <div class="btn-row"><button class="admin-btn admin-btn-secondary" onclick="saveClubsMeta()"><i class="fas fa-save"></i> Vista fyrirsögn</button></div>
+            </div>
         </div>
 
         <!-- TAB: About -->
         <div class="admin-tab-content" id="tab-about">
-            <div class="admin-field"><label>Titill</label><input id="adm-aboutTitle"></div>
-            <div class="admin-field"><label>Undirtitill</label><input id="adm-aboutSubtitle"></div>
-            <div class="admin-field"><label>Texti (hvert &lt;p&gt; á nýrri línu)</label><textarea id="adm-aboutBody" style="min-height:160px"></textarea></div>
-            <h4 style="margin:16px 0 8px;font-size:13px;color:#003897">Tölfræði</h4>
-            <div id="statsAdminList"></div>
-            <div class="btn-row" style="margin-top:12px">
-                <button class="admin-btn admin-btn-primary" onclick="saveAbout()"><i class="fas fa-save"></i> Vista allt</button>
+            <div class="admin-card">
+                <h4>Texti</h4>
+                <div class="admin-grid">
+                    <div class="admin-field"><label for="adm-aboutTitle">Titill</label><input id="adm-aboutTitle"></div>
+                    <div class="admin-field"><label for="adm-aboutSubtitle">Undirtitill</label><input id="adm-aboutSubtitle"></div>
+                    <div class="admin-field full"><label for="adm-aboutBody">Meginmál</label><textarea id="adm-aboutBody" rows="12"></textarea><p class="admin-hint">Auð lína á milli býr til nýja efnisgrein.</p></div>
+                </div>
             </div>
-        </div>
-
-        <!-- TAB: Navigation -->
-        <div class="admin-tab-content" id="tab-nav">
-            <p style="font-size:12px;color:#888;margin-bottom:16px">Breyttu valmyndinni. Hvert atriði getur haft undirflokka.</p>
-            <div class="btn-row" style="margin-bottom:16px">
-                <button class="admin-btn admin-btn-gold" onclick="addNavForm()"><i class="fas fa-plus"></i> Nýtt atriði</button>
+            <div class="admin-card">
+                <h4>Tölfræði</h4>
+                <div id="statsAdminList"></div>
             </div>
-            <div id="navAdminList"></div>
-        </div>
-
-
-        <!-- TAB: Footer -->
-        <div class="admin-tab-content" id="tab-footer">
-            <div class="admin-field"><label>Instagram hlekkur</label><input id="adm-footerInstagram" placeholder="https://www.instagram.com/..."></div>
-            <div class="admin-field"><label>Facebook hlekkur</label><input id="adm-footerFacebook" placeholder="https://www.facebook.com/..."></div>
-            <div class="admin-field"><label>Dálkur 1 (HTML)</label><textarea id="adm-footerCol1" style="min-height:100px"></textarea></div>
-            <div class="admin-field"><label>Dálkur 2 (HTML)</label><textarea id="adm-footerCol2" style="min-height:100px"></textarea></div>
-            <div class="admin-field"><label>Dálkur 3 (HTML)</label><textarea id="adm-footerCol3" style="min-height:100px"></textarea></div>
-            <div class="admin-field"><label>Neðri texti</label><input id="adm-footerBottom"></div>
-            <div class="btn-row"><button class="admin-btn admin-btn-primary" onclick="saveFooter()"><i class="fas fa-save"></i> Vista</button></div>
+            <div class="btn-row"><button class="admin-btn admin-btn-primary" onclick="saveAbout()"><i class="fas fa-save"></i> Vista texta og tölfræði</button></div>
         </div>
 
         <!-- TAB: Pages -->
         <div class="admin-tab-content" id="tab-pages">
-            <p style="font-size:12px;color:#888;margin-bottom:16px">Breyttu efni á undirsíðum. Texti styður HTML.</p>
             <div id="pagesAdminList"></div>
+        </div>
+
+        <!-- TAB: Navigation -->
+        <div class="admin-tab-content" id="tab-nav">
+            <div class="admin-actionbar">
+                <button class="admin-btn admin-btn-primary" onclick="addNavForm()"><i class="fas fa-plus"></i> Nýtt atriði</button>
+            </div>
+            <div id="navAdminList"></div>
+        </div>
+
+        <!-- TAB: Footer -->
+        <div class="admin-tab-content" id="tab-footer">
+            <div class="admin-card">
+                <h4>Samfélagsmiðlar</h4>
+                <div class="admin-grid">
+                    <div class="admin-field"><label for="adm-footerInstagram">Instagram hlekkur</label><input id="adm-footerInstagram" placeholder="https://www.instagram.com/..."></div>
+                    <div class="admin-field"><label for="adm-footerFacebook">Facebook hlekkur</label><input id="adm-footerFacebook" placeholder="https://www.facebook.com/..."></div>
+                </div>
+            </div>
+            <div class="admin-card">
+                <h4>Efni</h4>
+                <div class="admin-field"><label for="adm-footerCol1">Dálkur 1 (HTML)</label><textarea id="adm-footerCol1" rows="5"></textarea></div>
+                <div class="admin-field"><label for="adm-footerCol2">Dálkur 2 (HTML)</label><textarea id="adm-footerCol2" rows="5"></textarea></div>
+                <div class="admin-field"><label for="adm-footerCol3">Dálkur 3 (HTML)</label><textarea id="adm-footerCol3" rows="5"></textarea></div>
+                <div class="admin-field"><label for="adm-footerBottom">Neðsta lína</label><input id="adm-footerBottom"></div>
+            </div>
+            <div class="btn-row"><button class="admin-btn admin-btn-primary" onclick="saveFooter()"><i class="fas fa-save"></i> Vista fót</button></div>
         </div>
 
         <!-- TAB: Settings -->
         <div class="admin-tab-content" id="tab-settings">
-            <h4 style="margin-bottom:12px;color:#003897">Aðgangsupplýsingar</h4>
-            <div class="admin-field"><label>Nýtt lykilorð</label><input type="password" id="adm-newPass"></div>
-            <div class="admin-field"><label>Staðfesta lykilorð</label><input type="password" id="adm-newPassConfirm"></div>
-            <div class="btn-row" style="margin-bottom:24px">
-                <button class="admin-btn admin-btn-primary" onclick="changePassword()"><i class="fas fa-key"></i> Breyta lykilorði</button>
+            <div class="admin-card">
+                <h4>Lykilorð</h4>
+                <div class="admin-grid">
+                    <div class="admin-field"><label for="adm-newPass">Nýtt lykilorð</label><input type="password" id="adm-newPass" autocomplete="new-password"></div>
+                    <div class="admin-field"><label for="adm-newPassConfirm">Staðfesta lykilorð</label><input type="password" id="adm-newPassConfirm" autocomplete="new-password"></div>
+                </div>
+                <div class="btn-row"><button class="admin-btn admin-btn-primary" onclick="changePassword()"><i class="fas fa-key"></i> Breyta lykilorði</button></div>
             </div>
-            <hr style="border:none;border-top:1px solid #e0e0e0;margin:20px 0">
-            <h4 style="margin-bottom:12px;color:#003897">Afritun gagna</h4>
-            <p style="font-size:12px;color:#888;margin-bottom:12px">Fluttu gögn inn/út sem JSON skrá til öryggisafritunar.</p>
-            <div class="btn-row">
-                <button class="admin-btn admin-btn-secondary" onclick="exportData()"><i class="fas fa-download"></i> Flytja út (JSON)</button>
-                <button class="admin-btn admin-btn-secondary" onclick="document.getElementById('importFile').click()"><i class="fas fa-upload"></i> Flytja inn</button>
-                <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
-            </div>
-            <hr style="border:none;border-top:1px solid #e0e0e0;margin:20px 0">
-            <div class="btn-row">
-                <button class="admin-btn admin-btn-danger" onclick="adminLogout()"><i class="fas fa-sign-out-alt"></i> Útskrá</button>
+            <div class="admin-card">
+                <h4>Afritun gagna</h4>
+                <p>Sæktu öryggisafrit af efni vefsins eða settu eldra afrit inn. Innflutningur skrifar yfir núverandi efni.</p>
+                <div class="btn-row">
+                    <button class="admin-btn admin-btn-secondary" onclick="exportData()"><i class="fas fa-download"></i> Flytja út (JSON)</button>
+                    <button class="admin-btn admin-btn-secondary" onclick="document.getElementById('importFile').click()"><i class="fas fa-upload"></i> Flytja inn</button>
+                    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+                </div>
             </div>
         </div>
+    </div>
     </div>
 </div>
 
@@ -1453,7 +1564,7 @@
                 <h3 id="apModalTitle">Aðildarumsókn</h3>
                 <div class="ap-modal-meta" id="apModalMeta">Móttekið: —</div>
             </div>
-            <button class="ap-modal-close" onclick="closeApModal()">&times;</button>
+            <button class="ap-modal-close" aria-label="Loka" onclick="closeApModal()">&times;</button>
         </div>
         <div class="ap-modal-body">
             <div class="ap-modal-section-title" id="apSecEventTitle" style="display:none">Viðburður</div>
@@ -1519,13 +1630,13 @@
 
 <!-- ===== CLUB FORM MODAL ===== -->
 <div class="ap-modal-overlay" id="clubFormModal" onclick="if(event.target===this)cancelClubForm()">
-    <div class="ap-modal" style="max-width:520px">
+    <div class="ap-modal" style="max-width:600px">
         <div class="ap-modal-header">
             <div>
                 <h3 id="clubFormLabel">Nýtt félag</h3>
                 <div class="ap-modal-meta">Birtist í lista aðildarfélaga þegar vistað er</div>
             </div>
-            <button class="ap-modal-close" onclick="cancelClubForm()">&times;</button>
+            <button class="ap-modal-close" aria-label="Loka" onclick="cancelClubForm()">&times;</button>
         </div>
         <div class="ap-modal-body">
             <div class="ap-modal-grid">
@@ -1555,13 +1666,13 @@
 
 <!-- ===== NAV FORM MODAL ===== -->
 <div class="ap-modal-overlay" id="navFormModal" onclick="if(event.target===this)cancelNavForm()">
-    <div class="ap-modal" style="max-width:520px">
+    <div class="ap-modal" style="max-width:600px">
         <div class="ap-modal-header">
             <div>
                 <h3 id="navFormLabel">Nýtt valmyndaratriði</h3>
                 <div class="ap-modal-meta">Valmyndin efst á síðunni</div>
             </div>
-            <button class="ap-modal-close" onclick="cancelNavForm()">&times;</button>
+            <button class="ap-modal-close" aria-label="Loka" onclick="cancelNavForm()">&times;</button>
         </div>
         <div class="ap-modal-body">
             <div class="ap-modal-grid">
@@ -1589,13 +1700,13 @@
                 <h3 id="pageFormLabel">Breyta síðu</h3>
                 <div class="ap-modal-meta">Efni undirsíðu — texti styður HTML</div>
             </div>
-            <button class="ap-modal-close" onclick="cancelPageForm()">&times;</button>
+            <button class="ap-modal-close" aria-label="Loka" onclick="cancelPageForm()">&times;</button>
         </div>
         <div class="ap-modal-body">
             <div class="ap-modal-grid">
                 <div class="ap-modal-field"><label>Titill</label><input type="text" id="adm-pageTitle"></div>
                 <div class="ap-modal-field"><label>Undirtitill</label><input type="text" id="adm-pageSubtitle"></div>
-                <div class="ap-modal-field full"><label>Efni (HTML)</label><textarea id="adm-pageBody" rows="9"></textarea></div>
+                <div class="ap-modal-field full"><label>Efni (HTML)</label><textarea id="adm-pageBody" rows="16"></textarea></div>
             </div>
             <input type="hidden" id="adm-pageEditKey" value="">
         </div>
@@ -1611,18 +1722,18 @@
 
 <!-- ===== NEWS FORM MODAL ===== -->
 <div class="ap-modal-overlay" id="newsFormModal" onclick="if(event.target===this)cancelNewsForm()">
-    <div class="ap-modal" style="max-width:520px">
+    <div class="ap-modal" style="max-width:760px">
         <div class="ap-modal-header">
             <div>
                 <h3 id="newsFormLabel">Ný frétt</h3>
                 <div class="ap-modal-meta">Birtist á forsíðunni þegar vistað er</div>
             </div>
-            <button class="ap-modal-close" onclick="cancelNewsForm()">&times;</button>
+            <button class="ap-modal-close" aria-label="Loka" onclick="cancelNewsForm()">&times;</button>
         </div>
         <div class="ap-modal-body">
             <div class="ap-modal-grid">
                 <div class="ap-modal-field full"><label>Fyrirsögn</label><input type="text" id="adm-newsHeadline"></div>
-                <div class="ap-modal-field full"><label>Texti</label><textarea id="adm-newsBody" rows="5"></textarea></div>
+                <div class="ap-modal-field full"><label>Texti</label><textarea id="adm-newsBody" rows="11"></textarea></div>
                 <div class="ap-modal-field full">
                     <label>Mynd / plakat (valfrjálst)</label>
                     <div class="img-upload-area" id="newsImgUploadArea" onclick="document.getElementById('newsImgFileInput').click()">
@@ -1649,13 +1760,13 @@
 
 <!-- ===== EVENT FORM MODAL ===== -->
 <div class="ap-modal-overlay" id="eventFormModal" onclick="if(event.target===this)cancelEventForm()">
-    <div class="ap-modal" style="max-width:520px">
+    <div class="ap-modal" style="max-width:640px">
         <div class="ap-modal-header">
             <div>
                 <h3 id="eventFormLabel">Nýr viðburður</h3>
                 <div class="ap-modal-meta">Birtist á keppnisdagatalinu þegar vistað er</div>
             </div>
-            <button class="ap-modal-close" onclick="cancelEventForm()">&times;</button>
+            <button class="ap-modal-close" aria-label="Loka" onclick="cancelEventForm()">&times;</button>
         </div>
         <div class="ap-modal-body">
             <div class="ap-modal-grid">
@@ -1679,7 +1790,7 @@
 </div>
 
 <!-- ===== ADMIN TOKEN PROMPT MODAL ===== -->
-<div class="modal-overlay" id="apTokenModal">
+<div class="modal-overlay" id="apTokenModal" style="z-index:10060">
     <div class="modal-box" style="position:relative">
         <button class="modal-close" onclick="document.getElementById('apTokenModal').classList.remove('active')">&times;</button>
         <h2><i class="fas fa-key" style="color:#d4a017"></i> API lykill</h2>
@@ -2061,8 +2172,17 @@
 
 /* --- GitHub Sync --- */
     let _pushChain = Promise.resolve();
+    let _pendingSaves = 0;
+    function setSaveStatus(text, cls) {
+      const el = document.getElementById('adminSaveStatus');
+      if (el) { el.textContent = text; el.className = 'admin-save-status ' + cls; }
+    }
+    // Leaving mid-save would lose the change
+    window.addEventListener('beforeunload', e => { if (_pendingSaves > 0) { e.preventDefault(); e.returnValue = ''; } });
     function pushToGitHub() {
-      _pushChain = _pushChain.then(() => _pushToGitHub(1)).catch(() => {});
+      _pendingSaves++;
+      setSaveStatus('Vistar...', '');
+      _pushChain = _pushChain.then(() => _pushToGitHub(1)).catch(() => {}).then(() => { _pendingSaves--; });
       return _pushChain;
     }
     async function _pushToGitHub(retriesLeft) {
@@ -2115,8 +2235,10 @@
           return _pushToGitHub(retriesLeft - 1);
         }
         if (!putRes.ok) throw new Error('GitHub PUT failed: ' + putRes.status);
+        if (_pendingSaves <= 1) setSaveStatus('Vistað', 'ok');
         showToast('Vistað! Breytingin birtist á vefnum eftir ca. 1 mínútu.', 'success');
       } catch (e) {
+        setSaveStatus('Ekki vistað', 'err');
         showToast('Villa við vistun: ' + e.message + ' – reyndu aftur', 'error');
       }
     }
@@ -2254,16 +2376,26 @@ function navigateTo(pageId) {
     // Scroll to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
     // Update hash for bookmarking
-    if (pageId === 'home') {
-        history.pushState(null, '', window.location.pathname);
-    } else {
-        history.pushState(null, '', '#' + pageId);
+    // (skip when already there, so back/forward doesn't add duplicate entries)
+    const newHash = pageId === 'home' ? '' : '#' + pageId;
+    if (window.location.hash !== newHash) {
+        history.pushState(null, '', newHash || window.location.pathname);
     }
 }
 
 // Handle browser back/forward buttons
 window.addEventListener('popstate', function() {
     const hash = window.location.hash.replace('#','');
+    if (isAdminRoute()) {
+        if (isAdmin) openAdminPanel(); else openLogin();
+        return;
+    }
+    if (document.getElementById('adminPanel').classList.contains('open')) {
+        hideAdminPanel();
+        // Same page underneath: keep its scroll position
+        const cur = document.querySelector('.page-view.active');
+        if (cur && cur.dataset.page === (hash || 'home')) return;
+    }
     navigateTo(hash || 'home');
 });
 
@@ -2350,21 +2482,29 @@ function renderEventsAdmin() {
     const list = document.getElementById('eventsAdminList');
     if (!list) return;
     if (!siteData.events) siteData.events = [];
-    const sorted = siteData.events.map((ev, i) => ({ ev: ev, i: i })).sort((a, b) => String(a.ev.date || '').localeCompare(String(b.ev.date || '')));
-    list.innerHTML = '';
-    sorted.forEach(x => {
-        const typeColor = x.ev.type === 'mot' ? '#c19016' : x.ev.type === 'namskeid' ? '#2c4fc4' : '#8a8f9f';
-        list.innerHTML += `
+    const now = new Date();
+    const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const all = siteData.events.map((ev, i) => ({ ev: ev, i: i })).sort((a, b) => String(a.ev.date || '').localeCompare(String(b.ev.date || '')));
+    const upcoming = all.filter(x => String(x.ev.date || '') >= today);
+    const past = all.filter(x => String(x.ev.date || '') < today).reverse();
+    const row = x => {
+        const type = CAL_TYPES[x.ev.type] ? x.ev.type : 'annad';
+        return `
         <div class="admin-item">
-            <span class="badge">${x.ev.date}</span><span class="badge" style="background:${typeColor};color:#fff">${CAL_TYPES[x.ev.type] || 'Annað'}</span>
-            <h4>${escHtml(x.ev.title)}</h4>
-            <p>${escHtml([x.ev.time, x.ev.location].filter(Boolean).join(' • '))}</p>
+            <div class="admin-item-main">
+                <div class="admin-item-meta"><span class="badge ${type}">${CAL_TYPES[type]}</span><span>${escHtml(fmtIsDate(x.ev.date))}</span></div>
+                <h4>${escHtml(x.ev.title)}</h4>
+                <p>${escHtml([x.ev.time, x.ev.location].filter(Boolean).join(' • '))}</p>
+            </div>
             <div class="admin-item-actions">
                 <button class="admin-btn admin-btn-secondary" onclick="editEvent(${x.i})"><i class="fas fa-edit"></i> Breyta</button>
-                <button class="admin-btn admin-btn-danger" onclick="deleteEvent(${x.i})"><i class="fas fa-trash"></i></button>
+                <button class="admin-btn admin-btn-danger admin-btn-icon" aria-label="Eyða viðburði" title="Eyða" onclick="deleteEvent(${x.i})"><i class="fas fa-trash"></i></button>
             </div>
         </div>`;
-    });
+    };
+    list.innerHTML = '<h3 class="admin-list-head">Framundan</h3>' +
+        (upcoming.map(row).join('') || '<div class="admin-empty">Enginn viðburður framundan á dagatalinu.</div>') +
+        (past.length ? '<h3 class="admin-list-head">Liðnir viðburðir</h3>' + past.map(row).join('') : '');
 }
 function addEventForm() {
     document.getElementById('eventFormLabel').textContent = 'Nýr viðburður';
@@ -2417,6 +2557,7 @@ function cancelEventForm() { document.getElementById('eventFormModal').classList
 // On page load, check hash
 function checkInitialRoute() {
     const hash = window.location.hash.replace('#','');
+    if (isAdminRoute()) return; // opened once the admin session is known
     if (hash && hash !== '') {
         navigateTo(hash);
     }
@@ -2520,7 +2661,7 @@ function renderFooter() {
 // ============================================================
 
 function openLogin() {
-    if (isAdmin) { toggleAdminPanel(); return; }
+    if (isAdmin) { openAdminPanel(); return; }
     document.getElementById('loginModal').classList.add('active');
     document.getElementById('loginUser').focus();
 }
@@ -2536,8 +2677,9 @@ function attemptLogin() {
         document.getElementById('adminToolbar').classList.add('active');
         document.getElementById('adminLoginBtn').classList.add('logged-in');
         document.getElementById('adminLoginBtn').innerHTML = '<i class="fas fa-cog"></i> Stjórnborð';
-        showToast('Velkomin, stjórnandi!', 'success');
+        document.getElementById('loginPass').value = '';
         populateAdminFields();
+        openAdminPanel();
         // Pre-load applications so the pending-count badge shows up immediately
         loadApplications(true);
     } else {
@@ -2549,7 +2691,7 @@ function adminLogout() {
     isAdmin = false;
     try { sessionStorage.removeItem('mtsi_admin'); } catch(e) {}
     document.getElementById('adminToolbar').classList.remove('active');
-    document.getElementById('adminPanel').classList.remove('open');
+    closeAdminPanel();
     document.getElementById('adminLoginBtn').classList.remove('logged-in');
     document.getElementById('adminLoginBtn').innerHTML = '<i class="fas fa-lock"></i> Stjórnandi';
     showToast('Útskráning tókst', 'success');
@@ -2571,10 +2713,69 @@ function changePassword() {
 // ADMIN PANEL
 // ============================================================
 
-function toggleAdminPanel() {
-    document.getElementById('adminPanel').classList.toggle('open');
+const ADMIN_ROUTE = '#stjornbord';
+const ADMIN_DESCRIPTIONS = {
+    'tab-news': 'Fréttir á forsíðu vefsins',
+    'tab-calendar': 'Mót, námskeið og aðrir viðburðir',
+    'tab-applications': 'Aðildarumsóknir og beiðnir um viðburði',
+    'tab-hero': 'Texti og myndir efst á forsíðunni',
+    'tab-clubs': 'Aðildarfélög sem birtast á vefnum',
+    'tab-about': 'Kynning á sambandinu',
+    'tab-pages': 'Efni undirsíðna',
+    'tab-nav': 'Valmyndin efst á vefnum',
+    'tab-footer': 'Neðsti hluti vefsins',
+    'tab-settings': 'Lykilorð og öryggisafrit'
+};
+let _adminReturnHash = '';
 
+function isAdminRoute() {
+    const h = window.location.hash;
+    return h === ADMIN_ROUTE || h.indexOf(ADMIN_ROUTE + '/') === 0;
+}
+
+function openAdminPanel() {
+    if (!isAdmin) { openLogin(); return; }
+    const panel = document.getElementById('adminPanel');
+    if (!isAdminRoute()) {
+        _adminReturnHash = window.location.hash;
+        history.pushState(null, '', ADMIN_ROUTE);
     }
+    const slug = window.location.hash.split('/')[1];
+    const tab = (slug && document.querySelector('.admin-tab[data-slug="' + CSS.escape(slug) + '"]')) ||
+                document.querySelector('.admin-tab.active[data-tab]');
+    const logo = document.getElementById('adminBrandLogo');
+    if (siteData.images && siteData.images.logo) { logo.src = siteData.images.logo; logo.style.display = ''; }
+    else logo.style.display = 'none';
+    panel.classList.add('open');
+    document.documentElement.classList.add('admin-open');
+    showAdminTab(tab);
+}
+
+function hideAdminPanel() {
+    document.getElementById('adminPanel').classList.remove('open');
+    document.documentElement.classList.remove('admin-open');
+}
+
+function closeAdminPanel() {
+    hideAdminPanel();
+    if (isAdminRoute()) history.pushState(null, '', _adminReturnHash || window.location.pathname);
+}
+
+function showAdminTab(tab) {
+    document.querySelectorAll('.admin-tab[data-tab]').forEach(t => {
+        t.classList.toggle('active', t === tab);
+        if (t === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.toggle('active', c.id === tab.dataset.tab));
+    document.getElementById('adminTitle').textContent = tab.childNodes[1].textContent.trim();
+    document.getElementById('adminDesc').textContent = ADMIN_DESCRIPTIONS[tab.dataset.tab] || '';
+    document.getElementById('adminMain').scrollTop = 0;
+    // Keep the active tab visible in the horizontal strip on small screens
+    const side = tab.closest('.admin-side');
+    if (side.scrollWidth > side.clientWidth) side.scrollLeft = tab.offsetLeft - (side.clientWidth - tab.offsetWidth) / 2;
+    history.replaceState(null, '', ADMIN_ROUTE + '/' + tab.dataset.slug);
+    if (tab.dataset.tab === 'tab-applications') loadApplications();
+}
 
 // Tabs
 document.addEventListener('DOMContentLoaded', () => {
@@ -2591,18 +2792,11 @@ document.addEventListener('DOMContentLoaded', () => {
             loadApplications(true);
         }
     } catch(e) {}
-    document.querySelectorAll('.admin-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.remove('active'));
-            tab.classList.add('active');
-            document.getElementById(tab.dataset.tab).classList.add('active');
-            // Load applications when its tab is opened
-            if (tab.dataset.tab === 'tab-applications') {
-                loadApplications();
-            }
-        });
+    document.querySelectorAll('.admin-tab[data-tab]').forEach(tab => {
+        tab.addEventListener('click', () => showAdminTab(tab));
     });
+    // Direct link or refresh on #stjornbord/...
+    if (isAdminRoute()) { if (isAdmin) openAdminPanel(); else openLogin(); }
 });
 
 function populateAdminFields() {
@@ -2785,16 +2979,21 @@ function renderNewsAdmin() {
     const list = document.getElementById('newsAdminList');
     list.innerHTML = '';
     siteData.news.forEach((n, i) => {
-        const imgBadge = n.image ? '<span class="badge" style="background:#4caf50">Mynd</span>' : '';
+        const thumb = n.image
+            ? `<img class="admin-thumb" src="${escAttr(n.image)}" alt="" loading="lazy" draggable="false">`
+            : '<div class="admin-thumb"><i class="fas fa-newspaper"></i></div>';
         list.innerHTML += `
         <div class="admin-item" draggable="true" data-idx="${i}">
             <i class="fas fa-grip-vertical news-drag-handle"></i>
-            <span class="badge">${n.date}</span>${imgBadge}
-            <h4>${n.headline}</h4>
-            <p>${n.body.substring(0, 80)}...</p>
+            ${thumb}
+            <div class="admin-item-main">
+                <div class="admin-item-meta"><span>${escHtml(fmtIsDate(n.date))}</span></div>
+                <h4>${escHtml(n.headline)}</h4>
+                <p>${escHtml(String(n.body || '').substring(0, 160))}</p>
+            </div>
             <div class="admin-item-actions">
                 <button class="admin-btn admin-btn-secondary" onclick="editNews(${i})"><i class="fas fa-edit"></i> Breyta</button>
-                <button class="admin-btn admin-btn-danger" onclick="deleteNews(${i})"><i class="fas fa-trash"></i></button>
+                <button class="admin-btn admin-btn-danger admin-btn-icon" aria-label="Eyða frétt" title="Eyða" onclick="deleteNews(${i})"><i class="fas fa-trash"></i></button>
             </div>
         </div>`;
     });
@@ -2916,11 +3115,14 @@ function renderClubsAdmin() {
     siteData.clubs.forEach((c, i) => {
         list.innerHTML += `
         <div class="admin-item">
-            <h4><i class="fas fa-fist-raised" style="color:#003897;margin-right:8px"></i>${c.name}</h4>
-            <p><i class="fas fa-map-marker-alt"></i> ${c.location}</p>
+            ${c.image ? `<img class="admin-thumb round" src="${escAttr(c.image)}" alt="">` : '<div class="admin-thumb round"><i class="fas fa-fist-raised"></i></div>'}
+            <div class="admin-item-main">
+                <h4>${escHtml(c.name)}</h4>
+                <p>${escHtml(c.location)}</p>
+            </div>
             <div class="admin-item-actions">
                 <button class="admin-btn admin-btn-secondary" onclick="editClub(${i})"><i class="fas fa-edit"></i> Breyta</button>
-                <button class="admin-btn admin-btn-danger" onclick="deleteClub(${i})"><i class="fas fa-trash"></i></button>
+                <button class="admin-btn admin-btn-danger admin-btn-icon" aria-label="Eyða félagi" title="Eyða" onclick="deleteClub(${i})"><i class="fas fa-trash"></i></button>
             </div>
         </div>`;
     });
@@ -2961,6 +3163,11 @@ function saveClubItem() {
     siteData.clubsMeta.subtitle = document.getElementById('adm-clubsSubtitle').value;
     saveData(); renderClubs(); renderClubsAdmin(); cancelClubForm(); showToast('Félag vistað!', 'success');
 }
+function saveClubsMeta() {
+    siteData.clubsMeta.title = document.getElementById('adm-clubsTitle').value;
+    siteData.clubsMeta.subtitle = document.getElementById('adm-clubsSubtitle').value;
+    saveData(); renderClubs(); showToast('Fyrirsögn vistuð!', 'success');
+}
 function cancelClubForm() { document.getElementById('clubFormModal').classList.remove('open'); }
 
 // ============================================================
@@ -2971,10 +3178,10 @@ function renderStatsAdmin() {
     list.innerHTML = '';
     siteData.about.stats.forEach((s, i) => {
         list.innerHTML += `
-        <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
-            <input style="width:80px;padding:6px 10px;border:1.5px solid #e0e0e0;border-radius:4px;font-size:13px" value="${s.number}" onchange="siteData.about.stats[${i}].number=this.value">
-            <input style="flex:1;padding:6px 10px;border:1.5px solid #e0e0e0;border-radius:4px;font-size:13px" value="${s.label}" onchange="siteData.about.stats[${i}].label=this.value">
-            <button class="admin-btn admin-btn-danger" style="padding:6px 10px" onclick="siteData.about.stats.splice(${i},1);renderStatsAdmin()"><i class="fas fa-trash"></i></button>
+        <div class="admin-stat-row">
+            <input aria-label="Tala" value="${escAttr(s.number)}" onchange="siteData.about.stats[${i}].number=this.value">
+            <input aria-label="Lýsing" value="${escAttr(s.label)}" onchange="siteData.about.stats[${i}].label=this.value">
+            <button class="admin-btn admin-btn-danger admin-btn-icon" aria-label="Eyða línu" title="Eyða" onclick="siteData.about.stats.splice(${i},1);renderStatsAdmin()"><i class="fas fa-trash"></i></button>
         </div>`;
     });
     list.innerHTML += `<button class="admin-btn admin-btn-secondary" style="margin-top:4px" onclick="siteData.about.stats.push({number:'0',label:'Nýtt'});renderStatsAdmin()"><i class="fas fa-plus"></i> Bæta við tölfræði</button>`;
@@ -2996,11 +3203,13 @@ function renderNavAdmin() {
         const subCount = n.subs ? n.subs.length : 0;
         list.innerHTML += `
         <div class="admin-item">
-            <h4>${n.title}</h4>
-            <p>${subCount} undirflokk${subCount !== 1 ? 'ar' : 'ur'}</p>
+            <div class="admin-item-main">
+                <h4>${escHtml(n.title)}</h4>
+                <p>${subCount ? escHtml(n.subs.map(x => x.title).join(' • ')) : 'Engir undirflokkar'}</p>
+            </div>
             <div class="admin-item-actions">
                 <button class="admin-btn admin-btn-secondary" onclick="editNav(${i})"><i class="fas fa-edit"></i> Breyta</button>
-                <button class="admin-btn admin-btn-danger" onclick="deleteNav(${i})"><i class="fas fa-trash"></i></button>
+                <button class="admin-btn admin-btn-danger admin-btn-icon" aria-label="Eyða valmyndaratriði" title="Eyða" onclick="deleteNav(${i})"><i class="fas fa-trash"></i></button>
             </div>
         </div>`;
     });
@@ -3075,8 +3284,10 @@ function renderPagesAdmin() {
         if (!page) return;
         list.innerHTML += `
         <div class="admin-item">
-            <h4><i class="fas fa-file-alt" style="color:#003897;margin-right:8px"></i>${page.title}</h4>
-            <p>${page.subtitle}</p>
+            <div class="admin-item-main">
+                <h4>${escHtml(page.title)}</h4>
+                <p>${escHtml(page.subtitle)}</p>
+            </div>
             <div class="admin-item-actions">
                 <button class="admin-btn admin-btn-secondary" onclick="editPage('${key}')"><i class="fas fa-edit"></i> Breyta</button>
             </div>
@@ -3159,7 +3370,8 @@ function showToast(msg, type) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.className = 'toast ' + type + ' show';
-    setTimeout(() => t.classList.remove('show'), 3000);
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), type === 'error' ? 7000 : 3000);
 }
 
 // ============================================================
@@ -3395,8 +3607,7 @@ async function loadApplications(silent) {
         });
         if (res.status === 401) {
             localStorage.removeItem('mtsi_apps_token');
-            if (!silent) showToast('API lykill er rangur', 'error');
-            promptAppsToken();
+            if (!silent) { showToast('API lykill er rangur', 'error'); promptAppsToken(); }
             return;
         }
         const result = await res.json().catch(() => ({}));
@@ -3430,6 +3641,12 @@ function statusLabel(s) {
     return { pending:'Í bið', contacted:'Haft samband', approved:'Samþykkt', rejected:'Hafnað' }[s] || s;
 }
 
+// The list is re-rendered on every keystroke: put the caret back at the end
+function apFocusSearch() {
+    const el = document.getElementById('ap-searchInput');
+    el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+}
+
 function renderApplications() {
     const catList = apList.filter(r => apCategory === 'events' ? isEventReq(r) : !isEventReq(r));
     const filtered = catList.filter(r => {
@@ -3451,7 +3668,7 @@ function renderApplications() {
     const isEvCat = apCategory === 'events';
 
     document.getElementById('adm-applicationsContent').innerHTML = `
-        <div class="admin-field" style="margin-bottom:16px">
+        <div class="admin-field" style="max-width:360px">
             <label>Tegund umsókna</label>
             <select onchange="apCategory=this.value;apFilter='all';apSearch='';renderApplications()" style="cursor:pointer">
                 <option value="membership"${apCategory === 'membership' ? ' selected' : ''}>Aðildarumsóknir</option>
@@ -3460,8 +3677,8 @@ function renderApplications() {
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap">
             <div>
-                <h4 style="color:#003897;font-size:16px;margin-bottom:2px"><i class="fas ${isEvCat ? 'fa-calendar-plus' : 'fa-clipboard-check'}"></i> ${isEvCat ? 'Umsóknir fyrir mót & viðburði' : 'Aðildarumsóknir'}</h4>
-                <div style="font-size:11px;color:#888">${total} ${isEvCat ? 'beiðnir' : 'umsóknir'} samtals</div>
+                <h4 style="color:#101527;font-size:16px;margin-bottom:2px">${isEvCat ? 'Umsóknir fyrir mót & viðburði' : 'Aðildarumsóknir'}</h4>
+                <div style="font-size:13px;color:#626980">${total} ${isEvCat ? 'beiðnir' : 'umsóknir'} samtals</div>
             </div>
             <div style="display:flex;gap:6px">
                 <button class="admin-btn admin-btn-secondary" onclick="exportApplicationsCsv()" title="Flytja út CSV"><i class="fas fa-download"></i> CSV</button>
@@ -3477,8 +3694,8 @@ function renderApplications() {
         </div>
 
         <div class="ap-toolbar">
-            <input class="ap-search" id="ap-searchInput" placeholder="🔍 ${isEvCat ? 'Leita að viðburði, tengilið, netfangi...' : 'Leita að félagi, tengilið, netfangi...'}"
-                value="${esc(apSearch)}" oninput="apSearch=this.value;renderApplications();document.getElementById('ap-searchInput').focus()">
+            <input class="ap-search" id="ap-searchInput" placeholder="${isEvCat ? 'Leita að viðburði, tengilið, netfangi...' : 'Leita að félagi, tengilið, netfangi...'}"
+                value="${esc(apSearch)}" oninput="apSearch=this.value;renderApplications();apFocusSearch()">
         </div>
         <div class="ap-filter-row">
             ${[['all','Allar'],['pending','Í bið'],['contacted','Haft samband'],['approved','Samþykktar'],['rejected','Hafnað']].map(([v,l]) =>
