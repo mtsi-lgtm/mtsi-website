@@ -4,11 +4,12 @@
 //
 // Actions (POST body):
 //   { action: "submit", data: {...} }              -> PUBLIC: applicant submits
-//   { action: "list",   token: "<admin-token>" }   -> ADMIN:  list all
-//   { action: "update", token, id, patch }         -> ADMIN:  update status/notes/fields
-//   { action: "delete", token, id }                -> ADMIN:  remove a record
+//   { action: "list" }                             -> ADMIN:  list all
+//   { action: "update", id, patch }                -> ADMIN:  update status/notes/fields
+//   { action: "delete", id }                       -> ADMIN:  remove a record
+// ADMIN actions need the session cookie from admin-auth.
 
-const { getStore, connectLambda } = require("@netlify/blobs");
+const { openStore, hasSession } = require("../lib/session");
 
 const STORE_NAME = "mtsi-signups";
 const KEY = "all";
@@ -31,22 +32,6 @@ function sanitize(s, max = 500) {
   return String(s).slice(0, max).replace(/[\u0000-\u001F\u007F]/g, "");
 }
 
-// Use the Blobs credentials Netlify injects into every function invocation.
-// These are always valid for this site, unlike a personal NETLIFY_API_TOKEN
-// (an expired/invalid token caused the 401).
-function getStoreInstance(event) {
-  try {
-    connectLambda(event);
-    return getStore(STORE_NAME);
-  } catch (e) {
-    // Fallback: explicit credentials (e.g. local dev without Netlify context)
-    const siteID = process.env.SITE_ID || process.env.NETLIFY_SITE_ID || process.env.MTSI_SITE_ID;
-    const token = process.env.NETLIFY_API_TOKEN;
-    if (siteID && token) return getStore({ name: STORE_NAME, siteID, token });
-    throw e;
-  }
-}
-
 async function loadAll(store) {
   const data = await store.get(KEY, { type: "json" });
   return Array.isArray(data) ? data : [];
@@ -54,13 +39,6 @@ async function loadAll(store) {
 
 async function saveAll(store, list) {
   await store.set(KEY, JSON.stringify(list));
-}
-
-function requireAdmin(token) {
-  const expected = process.env.ADMIN_TOKEN;
-  if (!expected) return { ok: false, reason: "ADMIN_TOKEN not configured" };
-  if (!token || token !== expected) return { ok: false, reason: "Unauthorized" };
-  return { ok: true };
 }
 
 exports.handler = async (event) => {
@@ -80,7 +58,7 @@ exports.handler = async (event) => {
   const { action } = body;
 
   try {
-    const store = getStoreInstance(event);
+    const store = openStore(event, STORE_NAME);
 
     // ------- PUBLIC: submit a new application -------
     if (action === "submit") {
@@ -131,16 +109,14 @@ exports.handler = async (event) => {
 
     // ------- ADMIN: list all -------
     if (action === "list") {
-      const auth = requireAdmin(body.token);
-      if (!auth.ok) return { statusCode: 401, headers, body: JSON.stringify({ error: auth.reason }) };
+      if (!(await hasSession(event))) return { statusCode: 401, headers, body: JSON.stringify({ error: "Unauthorized" }) };
       const list = await loadAll(store);
       return { statusCode: 200, headers, body: JSON.stringify({ ok: true, list }) };
     }
 
     // ------- ADMIN: update a record -------
     if (action === "update") {
-      const auth = requireAdmin(body.token);
-      if (!auth.ok) return { statusCode: 401, headers, body: JSON.stringify({ error: auth.reason }) };
+      if (!(await hasSession(event))) return { statusCode: 401, headers, body: JSON.stringify({ error: "Unauthorized" }) };
       const { id, patch } = body;
       if (!id || !patch) return { statusCode: 400, headers, body: JSON.stringify({ error: "Missing id/patch" }) };
 
@@ -162,8 +138,7 @@ exports.handler = async (event) => {
 
     // ------- ADMIN: delete a record -------
     if (action === "delete") {
-      const auth = requireAdmin(body.token);
-      if (!auth.ok) return { statusCode: 401, headers, body: JSON.stringify({ error: auth.reason }) };
+      if (!(await hasSession(event))) return { statusCode: 401, headers, body: JSON.stringify({ error: "Unauthorized" }) };
       const { id } = body;
       if (!id) return { statusCode: 400, headers, body: JSON.stringify({ error: "Missing id" }) };
       const list = await loadAll(store);

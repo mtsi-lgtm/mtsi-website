@@ -29,10 +29,9 @@ pre { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 6px; ov
 </div>
 
 <div class="row">
-    <h3>2. Test admin list (token required)</h3>
-    <input id="adminToken" placeholder="ADMIN_TOKEN value">
+    <h3>2. Test admin list (admin login required)</h3>
     <button onclick="testList()">Sækja umsóknir</button>
-    <div class="note">Paste your ADMIN_TOKEN value. If it works, you'll see the list. If not, the error tells us why.</div>
+    <div class="note">Log in to the admin on mtsi.is in this browser first. If it works, you'll see the list. If not, the error tells us why.</div>
 </div>
 
 <div class="row">
@@ -84,11 +83,9 @@ async function testSubmit() {
 }
 
 async function testList() {
-    const token = document.getElementById('adminToken').value.trim();
-    if (!token) { log('TEST 2', 'Vinsamlegast sláðu inn ADMIN_TOKEN', true); return; }
-    log('TEST 2: list', 'Calling with token (' + token.length + ' chars)...');
+    log('TEST 2: list', 'Calling...');
     try {
-        const r = await call('list', { token });
+        const r = await call('list');
         log(`TEST 2 result (HTTP ${r.status})`, r.data, !r.ok);
     } catch (e) { log('TEST 2 EXCEPTION', e.message, true); }
 }

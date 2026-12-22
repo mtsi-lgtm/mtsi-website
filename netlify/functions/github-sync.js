@@ -1,16 +1,15 @@
+// Reads and writes the site in GitHub. Admin session required for every action.
+const { hasSession } = require('../lib/session');
+
 exports.handler = async (event) => {
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS'
-  };
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers, body: '' };
-  }
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers, body: 'Method not allowed' };
   }
   try {
+    if (!(await hasSession(event))) {
+      return { statusCode: 401, headers, body: JSON.stringify({ error: 'Unauthorized' }) };
+    }
     const GH_TOKEN = process.env.GH_TOKEN;
     if (!GH_TOKEN) {
       return { statusCode: 500, headers, body: JSON.stringify({ error: 'GH_TOKEN not configured' }) };
@@ -38,6 +37,10 @@ exports.handler = async (event) => {
       return { statusCode: 200, headers, body: JSON.stringify({ sha: data.sha, content: fileContent }) };
     }
     if (action === 'put') {
+      // A tab still running the old page would write the login details back into this public repo
+      if (/"credentials"\s*:/.test(Buffer.from(String(content || ''), 'base64').toString('utf8'))) {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Outdated page, reload it' }) };
+      }
       const res = await fetch('https://api.github.com/repos/' + repo + '/contents/index.html', {
         method: 'PUT',
         headers: ghHeaders,

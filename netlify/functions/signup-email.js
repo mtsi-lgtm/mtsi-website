@@ -58,7 +58,7 @@ function applicantHtml(rec) {
 }
 
 function adminHtml(rec) {
-  const url = "https://mtsi.is/#admin"; // admin opens panel
+  const url = "https://mtsi.is/#stjornbord/umsoknir"; // admin opens panel
   return `
   <div style="font-family:Arial,sans-serif;color:#1a1a1a;max-width:560px;margin:0 auto;padding:20px">
     <h2 style="color:#003897;font-size:16px">Ný aðildarumsókn</h2>
