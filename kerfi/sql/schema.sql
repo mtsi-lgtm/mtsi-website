@@ -65,6 +65,18 @@ create table fighter_users (
   primary key (fighter_id, user_id)
 );
 
+-- Fullorðinn keppandi biður félagið sitt um aðgang að eigin keppnisbók
+create table fighter_claims (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references profiles(id) on delete cascade,
+  club_id    uuid not null references clubs(id) on delete cascade,
+  full_name  text not null check (length(full_name) between 2 and 120),
+  birth_year int not null check (birth_year between 1930 and 2100),
+  status     text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_at timestamptz not null default now()
+);
+create unique index fighter_claims_one_pending on fighter_claims (user_id, club_id) where status = 'pending';
+
 create table licenses (
   id            uuid primary key default gen_random_uuid(),
   fighter_id    uuid not null references fighters(id) on delete cascade,
@@ -287,8 +299,14 @@ create function judges_event(eid uuid) returns boolean language sql stable secur
 $$ select exists (select 1 from bout_officials bo join bouts b on b.id = bo.bout_id
      where b.event_id = eid and bo.official_id = my_official()) $$;
 
+-- Aðeins fæðingarár er geymt. Keppandi telst barn út árið sem hann verður 18.
+create function minor_year(y int) returns boolean language sql stable as
+$$ select y is null or extract(year from current_date)::int - y <= 18 $$;
+
+-- Keppandinn sjálfur hefur aðgang áfram, en aðgangur forráðamanns fellur niður þegar keppandi er orðinn fullorðinn
 create function my_fighter(fid uuid) returns boolean language sql stable security definer set search_path = public as
-$$ select exists (select 1 from fighter_users where fighter_id = fid and user_id = auth.uid()) $$;
+$$ select exists (select 1 from fighter_users u join fighters f on f.id = u.fighter_id
+     where u.fighter_id = fid and u.user_id = auth.uid() and (u.relation = 'self' or minor_year(f.birth_year))) $$;
 
 -- Starfsfólk móts sér keppendur sem eru skráðir á mótið
 create function staff_sees(fid uuid) returns boolean language sql stable security definer set search_path = public as
@@ -321,10 +339,6 @@ create function entry_open(eid uuid) returns boolean language sql stable securit
 $$ select exists (select 1 from events where id = eid and status = 'open' and coalesce(entry_deadline, held_on) >= current_date) $$;
 
 -- ---------- Reglur um keppendur ---------------------------------------------
--- Aðeins fæðingarár er geymt. Keppandi telst barn út árið sem hann verður 18.
-create function minor_year(y int) returns boolean language sql stable as
-$$ select y is null or extract(year from current_date)::int - y <= 18 $$;
-
 create function shown_name(f fighters) returns text language sql stable security definer set search_path = public as
 $$ select case when minor_year(f.birth_year) and not sees_fighter(f.id) then f.first_name
                else trim(f.first_name || ' ' || f.last_name) end $$;
@@ -492,14 +506,14 @@ end $$;
 -- ---------- RLS -------------------------------------------------------------
 do $$ declare t text; begin
   for t in select tablename from pg_tables where schemaname = 'public' and tablename in
-    ('app_settings','profiles','clubs','club_members','fighters','fighter_users','licenses','officials','official_courses','events',
+    ('app_settings','profiles','clubs','club_members','fighters','fighter_users','fighter_claims','licenses','officials','official_courses','events',
      'event_staff','entries','bouts','bout_officials','scores','incidents','suspensions','external_bouts','book_issues','invites','audit_log') loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on %I to authenticated', t);
   end loop;
 end $$;
-revoke insert, update, delete on audit_log, book_issues from authenticated;
+revoke insert, update, delete on audit_log, book_issues, fighter_claims from authenticated;
 -- Notandi má aðeins breyta eigin nafni. Stjórnaraðgangur fer eingöngu í gegnum set_board og boð.
 revoke insert, update, delete on profiles from authenticated;
 grant update (full_name) on profiles to authenticated;
@@ -525,6 +539,8 @@ create policy d on fighters for delete to authenticated using (is_board());
 
 create policy r on fighter_users for select to authenticated using (user_id = auth.uid() or is_board() or club_fighter(fighter_id));
 create policy d on fighter_users for delete to authenticated using (is_board() or club_fighter(fighter_id));
+
+create policy r on fighter_claims for select to authenticated using (user_id = auth.uid() or is_board() or in_club(club_id));
 
 create policy r on licenses for select to authenticated using (sees_fighter(fighter_id));
 create policy i on licenses for insert to authenticated with check (is_board()
@@ -639,7 +655,8 @@ create function me() returns jsonb language sql stable security definer set sear
       from club_members m join clubs c on c.id = m.club_id where m.user_id = p.id), '[]'),
     'staff', coalesce((select jsonb_agg(jsonb_build_object('event_id', s.event_id, 'role', s.role)) from event_staff s where s.user_id = p.id), '[]'),
     'official', my_official(),
-    'fighters', coalesce((select jsonb_agg(u.fighter_id) from fighter_users u where u.user_id = p.id), '[]'))
+    'fighters', coalesce((select jsonb_agg(u.fighter_id) from fighter_users u where u.user_id = p.id and my_fighter(u.fighter_id)), '[]'),
+    'claims', coalesce((select jsonb_agg(c.name) from fighter_claims k join clubs c on c.id = k.club_id where k.user_id = p.id and k.status = 'pending'), '[]'))
   from profiles p where p.id = auth.uid() $$;
 
 -- Nýr notandi sækir um aðgang að félagi, eða stofnar nýtt. Stjórn samþykkir.
@@ -655,6 +672,38 @@ begin
   insert into club_members (club_id, user_id, role) values (cid, auth.uid(), case p_role when 'manager' then 'manager' else 'coach' end);
 exception when unique_violation then raise exception 'Félagið eða beiðnin er þegar til';
 end $$;
+
+-- Keppandi, 18 ára á árinu eða eldri, biður um aðgang. Félagið tengir hann við rétta skráningu.
+create function request_fighter(p_club uuid, p_name text, p_year int) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid()) then raise exception 'Innskráningu vantar'; end if;
+  if p_year is null or extract(year from current_date)::int - p_year < 18 then
+    raise exception 'Keppendur yngri en 18 ára fá aðgang hjá félaginu með samþykki forráðamanns'; end if;
+  if (select count(*) from fighter_claims where user_id = auth.uid() and status = 'pending') >= 3 then raise exception 'Þú átt þegar beiðnir sem bíða'; end if;
+  if not exists (select 1 from clubs where id = p_club and status = 'approved') then raise exception 'Félag fannst ekki'; end if;
+  insert into fighter_claims (user_id, club_id, full_name, birth_year) values (auth.uid(), p_club, trim(p_name), p_year);
+exception when unique_violation then raise exception 'Beiðnin er þegar hjá félaginu';
+end $$;
+
+create function decide_claim(p_claim uuid, p_fighter uuid) returns void language plpgsql security definer set search_path = public as $$
+declare k fighter_claims; f fighters;
+begin
+  select * into k from fighter_claims where id = p_claim and status = 'pending' for update;
+  if k.id is null or not (is_board() or in_club(k.club_id)) then raise exception 'Aðgang vantar'; end if;
+  if p_fighter is null then update fighter_claims set status = 'rejected' where id = k.id; return; end if;
+  select * into f from fighters where id = p_fighter;
+  if f.club_id is distinct from k.club_id then raise exception 'Keppandinn er ekki í félaginu'; end if;
+  if f.birth_year is distinct from k.birth_year then raise exception 'Fæðingarár passar ekki við skráningu keppandans'; end if;
+  insert into fighter_users (fighter_id, user_id, relation) values (f.id, k.user_id, 'self') on conflict (fighter_id, user_id) do update set relation = 'self';
+  update fighter_claims set status = 'approved' where id = k.id;
+end $$;
+
+create function claim_queue() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(to_jsonb(k) || jsonb_build_object('club', c.name, 'email', p.email,
+    'matches', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', trim(f.first_name || ' ' || f.last_name)) order by f.first_name)
+      from fighters f where f.club_id = k.club_id and f.birth_year = k.birth_year), '[]')) order by k.created_at), '[]')
+  from fighter_claims k join clubs c on c.id = k.club_id join profiles p on p.id = k.user_id
+  where k.status = 'pending' and (is_board() or in_club(k.club_id)) $$;
 
 -- ---------- Keppnisbók ------------------------------------------------------
 create function fighter_history(fid uuid) returns table (
@@ -778,6 +827,19 @@ create function bout_json(b bouts, pub boolean default false) returns jsonb lang
   from entries re join fighters rf on rf.id = re.fighter_id, entries be join fighters bf on bf.id = be.fighter_id
   where re.id = b.red_entry and be.id = b.blue_entry $$;
 
+-- Heimasvæði keppanda eða forráðamanns: staða, gildistími og næstu mót
+create function my_books() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'name', trim(f.first_name || ' ' || f.last_name), 'club', c.name, 'relation', u.relation,
+    'issues', to_jsonb(fighter_issues(f.id, current_date)), 'suspended_until', suspended_until(f.id, current_date), 'totals', fighter_totals(f.id),
+    'license_to', (select max(valid_to) from licenses l where l.fighter_id = f.id and l.status = 'approved'),
+    'medical_to', (select l.medical_until from licenses l where l.fighter_id = f.id and l.status = 'approved' order by l.valid_to desc limit 1),
+    'upcoming', coalesce((select jsonb_agg(jsonb_build_object('event_id', e.id, 'event', e.name, 'held_on', e.held_on, 'starts_at', e.starts_at, 'location', e.location,
+        'weight', case when n.weighed_at is not null then n.weight end,
+        'bout', (select bout_json(b) from bouts b where n.id in (b.red_entry, b.blue_entry) and b.status in ('planned','live') and e.sheet_published limit 1)) order by e.held_on)
+      from entries n join events e on e.id = n.event_id where n.fighter_id = f.id and e.status <> 'done' and e.held_on >= current_date), '[]')) order by u.relation desc, f.first_name), '[]')
+  from fighter_users u join fighters f on f.id = u.fighter_id left join clubs c on c.id = f.club_id
+  where u.user_id = auth.uid() and my_fighter(f.id) $$;
+
 create function event_officials(eid uuid) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('bout_id', bo.bout_id, 'position', bo.position, 'official_id', o.id, 'name', o.name)
     order by array_position(array['referee','j1','j2','j3','timekeeper'], bo.position)), '[]')
@@ -846,6 +908,7 @@ begin
       from club_members m join profiles p on p.id = m.user_id join clubs c on c.id = m.club_id where m.status = 'pending' and c.status = 'approved'), '[]'),
     'licenses', coalesce((select jsonb_agg(to_jsonb(l) || jsonb_build_object('name', trim(f.first_name || ' ' || f.last_name), 'birth_year', f.birth_year, 'minor', minor_year(f.birth_year), 'class', f.class, 'club', c.name) order by l.created_at)
       from licenses l join fighters f on f.id = l.fighter_id left join clubs c on c.id = f.club_id where l.status = 'pending'), '[]'),
+    'claims', claim_queue(),
     'external', coalesce((select jsonb_agg(to_jsonb(x) || jsonb_build_object('name', trim(f.first_name || ' ' || f.last_name), 'club', c.name) order by x.created_at)
       from external_bouts x join fighters f on f.id = x.fighter_id left join clubs c on c.id = f.club_id where x.status = 'pending'), '[]'));
 end $$;

@@ -91,6 +91,22 @@ export function invite(title, kinds, ref, intro) {
     fields: [{ n: 'email', l: 'Netfang', t: 'email', req: 1, max: 160 }, kinds.length > 1 && { n: 'kind', l: 'Hlutverk', t: 'select', opts: kinds.map((k) => [k, INV[k]]) }],
     onSubmit: async (v) => { await S.api.insert('invites', { email: v.email.toLowerCase(), kind: v.kind || kinds[0], ref }); toast('Aðgangur skráður. Láttu viðkomandi vita.'); refresh(); } });
 }
+// ---------- Beiðnir keppenda um eigin aðgang ----------
+let CL = [];
+export const claimList = (l) => { CL = l; return l.length ? html`<section class="card"><h2>Keppendur sem biðja um aðgang</h2><ul class="queue">${l.map((k) => html`<li><div><strong>${k.full_name}</strong><span class="sub">f. ${k.birth_year} · ${k.email} · ${k.club}</span></div>
+  <span class="acts">${btn('claim-no', 'Hafna', { kind: 'plain small', data: { id: k.id } })}${btn('claim-yes', 'Tengja við keppanda', { kind: 'primary small', data: { id: k.id } })}</span></li>`)}</ul></section>` : ''; };
+// ---------- Heimasvæði keppanda ----------
+export const bookCard = (b, many) => html`<section class="card"><div class="card-head"><h2>${b.relation === 'self' && !many ? 'Keppnisbókin mín' : b.name}</h2><span>${btn('book-get', 'Sækja keppnisbók (PDF)', { ic: 'file-pdf', kind: 'primary', data: { id: b.id } })}${link(`#/keppandi/${b.id}`, 'Opna')}</span></div>
+  <div class="status-line">${issueTags(b.issues, b.suspended_until)}</div>
+  <div class="figures"><div><b>${b.totals.w}</b>sigrar</div><div><b>${b.totals.l}</b>töp</div><div><b>${b.totals.d}</b>jafntefli</div></div>
+  <dl><dt>Félag</dt><dd>${b.club}</dd><dt>Keppnisleyfi gildir til</dt><dd>${date(b.license_to) || 'Ekkert leyfi'}</dd><dt>Læknisvottorð gildir til</dt><dd>${date(b.medical_to) || 'Vantar'}</dd></dl>
+  ${b.license_to && b.license_to <= plusDays(today(), 30) ? html`<p class="quiet note">Leyfið rennur bráðum út eða er útrunnið. Félagið sækir um endurnýjun.</p>` : ''}
+  <h3>Næstu mót</h3>${b.upcoming.length ? b.upcoming.map((u) => { const me = u.bout && (u.bout.red.id === b.id ? 'red' : 'blue'), o = u.bout && u.bout[me === 'red' ? 'blue' : 'red'];
+    return html`<p class="next"><a href="#/mot/${u.event_id}"><strong>${u.event}</strong></a><span class="sub">${[date(u.held_on), u.starts_at && `kl. ${u.starts_at}`, u.location].filter(Boolean).join(' · ')}</span>
+      <span class="sub">${u.bout ? `Bardagi gegn ${o.name} (${o.club}), ${me === 'red' ? 'rautt' : 'blátt'} horn` : 'Mótherji ekki birtur enn'}${u.weight ? ` · Vigtun ${kg(u.weight)}` : ''}</span></p>`; }) : html`<p class="quiet">Ekki skráð á neitt mót. Félagið sér um skráningu.</p>`}</section>`;
+async function savePdf(id) { toast('Bý til keppnisbók...'); const { bookPdf } = await import('./pdf.js'); const b = await S.api.rpc('fighter_book', { fid: id }), i = await S.api.rpc('issue_book', { fid: id });
+  download(`Keppnisbok ${b.fighter.first_name} ${b.fighter.last_name}`.trim() + '.pdf', await bookPdf(b, i, PUBLIC_BASE)); toast('Keppnisbók tilbúin'); }
+
 const done = (msg) => { toast(msg); refresh(); };
 export function approveLicense(id, medical) {
   const from = today(), months = S.cfg.license_months || 12, to = new Date(from + 'T12:00:00Z'); to.setUTCMonth(to.getUTCMonth() + months); to.setUTCDate(to.getUTCDate() - 1);
@@ -131,8 +147,12 @@ on({
     { n: 'reason', l: 'Ástæða', t: 'select', opts: [['medical', 'Hvíld vegna KO eða heilahristings'], ['disciplinary', 'Agamál'], ['other', 'Annað']], hint: BAN_HINT }],
     onSubmit: async (v) => { await S.api.insert('suspensions', { fighter_id: B.fighter.id, ...v }); done('Keppnisbann skráð'); } }),
   'ban-del': (d) => confirmModal('Fella bann niður', 'Bannið hverfur úr keppnisbókinni og keppandinn getur skráð sig aftur.', 'Fella niður', async () => { await S.api.remove('suspensions', { id: d.id }); done('Bann fellt niður'); }),
-  'book-pdf': async () => { toast('Bý til keppnisbók...'); const { bookPdf } = await import('./pdf.js'); const i = await S.api.rpc('issue_book', { fid: B.fighter.id });
-    download(`Keppnisbok ${B.fighter.first_name} ${B.fighter.last_name}`.trim() + '.pdf', await bookPdf(B, i, PUBLIC_BASE)); toast('Keppnisbók tilbúin'); },
+  'book-pdf': () => savePdf(B.fighter.id), 'book-get': (d) => savePdf(d.id),
+  'claim-no': (d) => confirmModal('Hafna beiðni', 'Viðkomandi fær ekki aðgang að keppnisbók.', 'Hafna', async () => { await S.api.rpc('decide_claim', { p_claim: d.id, p_fighter: null }); done('Beiðni hafnað'); }),
+  'claim-yes': (d) => { const k = CL.find((x) => x.id === d.id); if (!k.matches.length) return toast(`Enginn keppandi fæddur ${k.birth_year} er skráður í félagið. Skráðu keppandann fyrst.`, true);
+    formModal({ title: 'Veita keppanda aðgang', intro: `${k.full_name} (${k.email}) fær að skoða og sækja keppnisbókina. Gakktu úr skugga um að þetta sé rétt manneskja.`, submit: 'Veita aðgang',
+      fields: [{ n: 'f', l: `Keppandi fæddur ${k.birth_year}`, t: 'select', req: 1, opts: [['', 'Veldu keppanda'], ...k.matches.map((m) => [m.id, m.name])], v: k.matches.find((m) => m.name.toLowerCase() === k.full_name.toLowerCase())?.id }],
+      onSubmit: async (v) => { await S.api.rpc('decide_claim', { p_claim: k.id, p_fighter: v.f }); done('Aðgangur veittur'); } }); },
 });
 
 // ---------- Opinber skrá ----------

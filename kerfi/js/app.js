@@ -3,7 +3,7 @@ import { S, route, on, act, match, go, hooks, board, myClubs } from './core.js';
 import { connect, isDemo } from './data.js';
 import { weighSubmit } from './events.js';
 import { queueCount } from './board.js';
-import './fighters.js';
+import { bookCard } from './fighters.js';
 import './judge.js';
 
 const main = $('#app');
@@ -13,7 +13,7 @@ const path = () => location.hash.replace(/^#\/?/, '');
 // ---------- Rammi ----------
 const nav = () => {
   const c = myClubs(), items = S.me ? [['', 'Yfirlit', 'home'], ['mot', 'Mót', 'calendar-alt'], S.me.official && ['daema', 'Dæma', 'gavel'], (board() || c.length) && ['keppendur', 'Keppendur', 'user-friends'],
-    ...S.me.fighters.map((f, i) => [`keppandi/${f}`, S.me.fighters.length > 1 ? `Keppnisbók ${i + 1}` : 'Keppnisbók', 'book']), ...(board() ? [] : c.map((x) => [`felag/${x.id}`, c.length > 1 ? x.name : 'Félagið', 'shield-alt'])),
+    ...S.me.fighters.map((f, i) => [`keppandi/${f}`, S.me.fighters.length > 1 ? `Keppnisbók ${i + 1}` : 'Mín keppnisbók', 'book']), ...(board() ? [] : c.map((x) => [`felag/${x.id}`, c.length > 1 ? x.name : 'Félagið', 'shield-alt'])),
     ...(board() ? [['samthykktir', 'Samþykktir', 'clipboard-check', queue], ['felog', 'Félög', 'shield-alt'], ['domarar', 'Dómarar', 'balance-scale'], ['atvik', 'KO og atvik', 'notes-medical'], ['stillingar', 'Stillingar', 'cog']] : []), ['skra', 'Opinber skrá', 'globe']]
     : [['mot', 'Mót', 'calendar-alt'], ['skra', 'Keppendaskrá', 'user-friends'], ['stadfesta', 'Staðfesta bók', 'qrcode']];
   const p = path(), on = (h) => h === '' ? p === '' : p === h || p.startsWith(h + '/') || (h === 'keppendur' && p.startsWith('keppandi/') && !S.me.fighters.some((f) => p.endsWith(f))) || (h === 'domarar' && p.startsWith('domari/')) || (h === 'felog' && p.startsWith('felag/'));
@@ -77,22 +77,30 @@ route(/^$/, async () => {
   if (!S.me) { go('#/mot'); return { title: '', body: '' }; }
   const evs = await S.api.rpc('public_events'), soon = evs.filter((e) => e.status !== 'done').reverse(), clubs = myClubs(), pend = S.me.clubs.filter((c) => c.status === 'pending');
   const todo = [], add = (text, href, tone = 'warn') => todo.push(html`<li><a href="${href}">${tag(text, tone)}${icon('chevron-right')}</a></li>`);
-  if (board()) { const q = await S.api.rpc('board_queue'); queue = queueCount(q); if (q.licenses.length) add(n(q.licenses.length, 'leyfi bíður samþykktar', 'leyfi bíða samþykktar'), '#/samthykktir'); if (q.clubs.length + q.members.length) add(n(q.clubs.length + q.members.length, 'aðgangsbeiðni bíður', 'aðgangsbeiðnir bíða'), '#/samthykktir'); if (q.external.length) add(n(q.external.length, 'bardagi erlendis bíður', 'bardagar erlendis bíða'), '#/samthykktir'); }
+  if (board()) { const q = await S.api.rpc('board_queue'); queue = queueCount(q); if (q.licenses.length) add(n(q.licenses.length, 'leyfi bíður samþykktar', 'leyfi bíða samþykktar'), '#/samthykktir'); if (q.clubs.length + q.members.length) add(n(q.clubs.length + q.members.length, 'aðgangsbeiðni bíður', 'aðgangsbeiðnir bíða'), '#/samthykktir'); if (q.external.length) add(n(q.external.length, 'bardagi erlendis bíður', 'bardagar erlendis bíða'), '#/samthykktir'); if (q.claims.length) add(n(q.claims.length, 'keppandi biður um aðgang', 'keppendur biðja um aðgang'), '#/samthykktir'); }
+  const books = S.me.fighters.length ? await S.api.rpc('my_books') : [], claims = clubs.length && !board() ? await S.api.rpc('claim_queue') : [];
+  for (const k of claims) add(`${k.full_name} biður um aðgang að keppnisbók`, `#/felag/${k.club_id}`);
   if (board() || clubs.length) { const f = (await S.api.rpc('fighter_list')).filter((x) => x.active && !x.is_guest), lim = plusDays(today(), 30);
     for (const x of f.filter((y) => y.license_to && y.license_to >= today() && y.license_to <= lim).slice(0, 5)) add(`Leyfi ${x.first_name} rennur út ${short(x.license_to)}`, `#/keppandi/${x.id}`);
     for (const x of f.filter((y) => y.suspended_until).slice(0, 5)) add(`${x.first_name} ${x.last_name} í banni til ${short(x.suspended_until)}`, `#/keppandi/${x.id}`, 'bad'); }
   const staff = S.me.staff.map((s) => [s, evs.find((e) => e.id === s.event_id)]).filter(([, e]) => e && e.status !== 'done');
-  const nothing = !board() && !S.me.clubs.length && !S.me.staff.length && !S.me.official && !S.me.fighters.length;
+  const nothing = !board() && !S.me.clubs.length && !S.me.staff.length && !S.me.official && !S.me.fighters.length && !S.me.claims.length;
   return { title: `Hæ, ${S.me.name.split(' ')[0]}`, body: html`
-    ${nothing ? html`<section class="card"><h2>Fáðu aðgang</h2><p>Ert þú í forsvari fyrir félag eða þjálfari? Sæktu um aðgang og stjórn MTSÍ samþykkir. Keppendur, forráðamenn og dómarar fá boð á netfangið sitt frá félagi eða stjórn.</p><div class="row">${btn('club-ask', 'Sækja um aðgang að félagi', { kind: 'primary' })}</div></section>` : ''}
+    ${nothing ? html`<section class="card"><h2>Ég er keppandi</h2><p>Ef þú ert 18 ára eða verður það á árinu geturðu fengið eigin aðgang að keppnisbókinni þinni. Félagið þitt staðfestir.</p><div class="row">${btn('fighter-ask', 'Biðja um aðgang að minni keppnisbók', { kind: 'primary' })}</div></section>
+    <section class="card"><h2>Ég er félagsstjóri eða þjálfari</h2><p>Stjórn MTSÍ samþykkir aðgang að félagi.</p><div class="row">${btn('club-ask', 'Sækja um aðgang að félagi')}</div></section>
+    <section class="card"><h2>Ég er forráðamaður eða dómari</h2><p>Forráðamenn fá boð frá félagi barnsins og dómarar frá stjórn. Aðgangurinn virkjast þegar þú skráir þig inn með netfanginu sem boðið var sent á.</p></section>` : ''}
+    ${S.me.claims.length ? html`<section class="card"><h2>Beiðni í vinnslu</h2><p>${S.me.claims.join(' og ')} á eftir að staðfesta aðgang að keppnisbókinni þinni.</p></section>` : ''}
+    ${books.map((b) => bookCard(b, books.length > 1))}
     ${pend.length ? html`<section class="card"><h2>Beiðni í vinnslu</h2><p>Stjórn MTSÍ á eftir að samþykkja aðgang þinn að ${pend.map((c) => c.name).join(' og ')}.</p></section>` : ''}
     ${S.me.official ? html`<section class="card"><h2>Dómgæsla</h2><div class="row">${link('#/daema', 'Opna stigablað', 'primary', 'gavel')}</div></section>` : ''}
     ${staff.length ? html`<section class="card"><h2>Mótin þín</h2>${staff.map(([s, e]) => html`<p class="next"><a href="#/mot/${e.id}${e.status === 'live' ? (s.role === 'doctor' ? '/atvik' : '/keyrsla') : ''}"><strong>${e.name}</strong></a><span class="sub">${date(e.held_on)} · ${s.role === 'doctor' ? 'Læknir' : 'Mótsstjóri'}</span></p>`)}</section>` : ''}
     ${board() || clubs.length ? html`<section class="card"><h2>Þarf að skoða</h2>${todo.length ? html`<ul class="todo">${todo}</ul>` : html`<p class="quiet">Ekkert bíður.</p>`}</section>` : ''}
-    ${S.me.fighters.length ? html`<section class="card"><h2>Keppnisbók</h2><div class="row">${S.me.fighters.map((f, i) => link(`#/keppandi/${f}`, S.me.fighters.length > 1 ? `Opna bók ${i + 1}` : 'Opna keppnisbók', 'primary', 'book'))}</div></section>` : ''}
-    <section class="card"><h2>Næstu mót</h2>${soon.length ? soon.slice(0, 4).map((e) => html`<p class="next"><a href="#/mot/${e.id}"><strong>${e.name}</strong></a><span class="sub">${date(e.held_on)}${e.entry_deadline && e.status === 'open' ? ` · skráning til ${date(e.entry_deadline)}` : ''}</span></p>`) : html`<p class="quiet">Ekkert mót á dagskrá.</p>`}</section>` };
+    <section class="card"><h2>${books.length ? 'Mót á dagskrá' : 'Næstu mót'}</h2>${soon.length ? soon.slice(0, 4).map((e) => html`<p class="next"><a href="#/mot/${e.id}"><strong>${e.name}</strong></a><span class="sub">${date(e.held_on)}${e.entry_deadline && e.status === 'open' ? ` · skráning til ${date(e.entry_deadline)}` : ''}</span></p>`) : html`<p class="quiet">Ekkert mót á dagskrá.</p>`}</section>` };
 });
-on({ 'club-ask': async () => { const c = await S.api.rpc('club_names');
+on({ 'fighter-ask': async () => { const c = await S.api.rpc('club_names');
+  formModal({ title: 'Aðgangur að minni keppnisbók', submit: 'Senda til félagsins', fields: [{ n: 'club', l: 'Félagið mitt', t: 'select', req: 1, opts: [['', 'Veldu félag'], ...c.map((x) => [x.id, x.name])] }, { n: 'name', l: 'Fullt nafn', v: S.me.name, req: 1, max: 120, half: 1 }, { n: 'year', l: 'Fæðingarár', t: 'number', min: 1930, hi: +today().slice(0, 4), req: 1, half: 1 }],
+    onSubmit: async (v) => { await S.api.rpc('request_fighter', { p_club: v.club, p_name: v.name, p_year: v.year }); await enter(); toast('Beiðni send til félagsins'); render('refresh'); } }); },
+  'club-ask': async () => { const c = await S.api.rpc('club_names');
   formModal({ title: 'Sækja um aðgang að félagi', submit: 'Senda beiðni', fields: [{ n: 'club', l: 'Félag', t: 'select', req: 1, opts: [['', 'Veldu félag'], ...c.map((x) => [x.id, x.name]), ['new', 'Félagið er ekki á listanum']] }, { n: 'name', l: 'Nafn á nýju félagi', max: 120 }, { n: 'location', l: 'Staðsetning', max: 160 }, { n: 'role', l: 'Hlutverk', t: 'select', opts: [['manager', 'Félagsstjóri'], ['coach', 'Þjálfari']] }],
     onChange: (f) => { const nw = f.elements.club.value === 'new'; for (const k of ['name', 'location']) f.querySelector(`[data-field=${k}]`).hidden = !nw; },
     onSubmit: async (v) => { if (v.club === 'new' && v.name.length < 2) throw new Error('Sláðu inn nafn félagsins.'); await S.api.rpc('request_club', { p_club: v.club === 'new' ? null : v.club, p_name: v.club === 'new' ? v.name : null, p_location: v.location, p_role: v.role }); await enter(); toast('Beiðni send til stjórnar'); render('refresh'); } }); } });

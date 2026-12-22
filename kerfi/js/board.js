@@ -1,11 +1,11 @@
 import { html, tag, btn, link, empty, table, formModal, confirmModal, toast, date, short, n, today, stamp, download, record, KINDS, SOURCES, POSITIONS, RESULTS, METHODS } from './ui.js';
 import { S, route, on, go, refresh, board, myClubs } from './core.js';
-import { approveLicense, invite, inviteTable } from './fighters.js';
+import { approveLicense, invite, inviteTable, claimList } from './fighters.js';
 import { outcome } from './events.js';
 
 const ok = (m) => { toast(m); refresh(); };
 const no = { title: 'Lokað svæði', body: empty('Aðeins stjórn MTSÍ hefur aðgang að þessari síðu.') };
-export const queueCount = (q) => q.clubs.length + q.members.length + q.licenses.length + q.external.length;
+export const queueCount = (q) => q.clubs.length + q.members.length + q.licenses.length + q.external.length + q.claims.length;
 
 route(/^samthykktir$/, async () => {
   if (!board()) return no;
@@ -16,6 +16,7 @@ route(/^samthykktir$/, async () => {
     ${sec('Keppnisleyfi', q.licenses, (l) => html`<li><div><a href="#/keppandi/${l.fighter_id}"><strong>${l.name}</strong></a><span class="sub">${l.club} · f. ${l.birth_year} · ${l.class}</span><span class="sub">Læknisvottorð til ${short(l.medical_until) || 'vantar'}${l.minor ? ` · Samþykki forráðamanns ${l.guardian_ok ? 'liggur fyrir' : 'vantar'}` : ''}${l.note ? ` · ${l.note}` : ''}</span></div>${pair('q-lic', { id: l.id, med: l.medical_until || '' })}</li>`)}
     ${sec('Ný félög', q.clubs, (c) => html`<li><div><strong>${c.name}</strong><span class="sub">${c.location}</span></div>${pair('q-club', { id: c.id })}</li>`)}
     ${sec('Aðgangur að félögum', q.members, (m) => html`<li><div><strong>${m.name}</strong><span class="sub">${m.email} · ${m.role === 'manager' ? 'Félagsstjóri' : 'Þjálfari'} hjá ${m.club}</span></div>${pair('q-mem', { club: m.club_id, user: m.user_id })}</li>`)}
+    ${claimList(q.claims)}
     ${sec('Bardagar erlendis', q.external, (x) => html`<li><div><a href="#/keppandi/${x.fighter_id}"><strong>${x.name}</strong></a><span class="sub">${short(x.held_on)} · ${x.event_name}, ${x.country} · ${x.sport}</span><span class="sub">${RESULTS[x.result]} gegn ${x.opponent || 'óþekktum'} (${METHODS[x.method]})</span></div>${pair('q-ext', { id: x.id })}</li>`)}` : empty('Ekkert bíður samþykktar.') };
 });
 
@@ -29,9 +30,10 @@ route(/^felag\/([\w-]+)$/, async (id) => {
   C = (await S.api.list('clubs', { eq: { id } }))[0];
   const mine = myClubs().find((c) => c.id === id), mgr = board() || mine?.role === 'manager';
   if (!C || !(board() || mine)) return { title: 'Félag fannst ekki', body: empty('Þú hefur ekki aðgang að þessu félagi.') };
+  const claims = (await S.api.rpc('claim_queue')).filter((k) => k.club_id === id);
   const [inv, mem, prof] = await Promise.all([mgr ? S.api.list('invites', { eq: { ref: id } }) : [], S.api.list('club_members', { eq: { club_id: id } }), board() ? S.api.list('profiles') : []]);
   const nm = (u) => prof.find((p) => p.id === u)?.full_name;
-  return { title: C.name, sub: C.location, back: board() ? '#/felog' : null, actions: board() ? btn('club-edit', 'Breyta', { ic: 'pen' }) : '', body: html`
+  return { title: C.name, sub: C.location, back: board() ? '#/felog' : null, actions: board() ? btn('club-edit', 'Breyta', { ic: 'pen' }) : '', body: html`${claimList(claims)}
     <section class="card"><div class="card-head"><h2>Aðgangur félagsins</h2>${mgr ? btn('club-invite', 'Veita aðgang', { ic: 'user-plus' }) : ''}</div>
       ${mgr ? html`${board() && mem.length ? table(['Nafn', 'Hlutverk', 'Staða', ''], mem.map((m) => html`<tr><td>${nm(m.user_id)}</td><td>${m.role === 'manager' ? 'Félagsstjóri' : 'Þjálfari'}</td><td>${tag({ approved: 'Virkt', pending: 'Bíður', rejected: 'Hafnað' }[m.status], m.status === 'approved' ? 'good' : 'warn')}</td><td class="acts">${btn('mem-del', 'Fjarlægja', { kind: 'plain small', data: { club: id, user: m.user_id } })}</td></tr>`)) : html`<p class="quiet">${n(mem.filter((m) => m.status === 'approved').length, 'virkur notandi', 'virkir notendur')}.</p>`}${inv.length ? html`<h3>Boð</h3>${inviteTable(inv)}` : ''}` : html`<p class="quiet">Félagsstjóri veitir aðgang.</p>`}</section>
     <section class="card"><h2>Keppendur</h2><div class="row">${link('#/keppendur', 'Opna keppendalista')}</div></section>` };
@@ -106,7 +108,7 @@ on({
       const data = { ...c, classes, ages, weights, pairing: { max_weight: v.max_weight, max_age: v.max_age, max_bouts: v.max_bouts }, license_months: v.license_months, show_minors: v.show_minors };
       await S.api.update('app_settings', { id: 1 }, { data }); S.cfg = data; ok('Stillingar vistaðar'); } }); },
   backup: async () => { const out = { utgafa: 1, tekid: new Date().toISOString() }; const keys = { club_members: 'user_id', fighter_users: 'user_id', event_staff: 'user_id', bout_officials: 'bout_id', scores: 'bout_id', book_issues: 'code' };
-    for (const t of ['app_settings', 'profiles', 'clubs', 'club_members', 'fighters', 'fighter_users', 'licenses', 'officials', 'official_courses', 'events', 'event_staff', 'entries', 'bouts', 'bout_officials', 'scores', 'incidents', 'suspensions', 'external_bouts', 'book_issues', 'invites', 'audit_log']) {
+    for (const t of ['app_settings', 'profiles', 'clubs', 'club_members', 'fighters', 'fighter_users', 'fighter_claims', 'licenses', 'officials', 'official_courses', 'events', 'event_staff', 'entries', 'bouts', 'bout_officials', 'scores', 'incidents', 'suspensions', 'external_bouts', 'book_issues', 'invites', 'audit_log']) {
       out[t] = [];
       for (let page; !page || page.length === 1000;) { page = await S.api.list(t, { order: keys[t] || 'id', offset: out[t].length }); out[t].push(...page); }
     }

@@ -5,7 +5,7 @@ import { today, plusDays } from './ui.js';
 const PGLITE = 'https://cdn.jsdelivr.net/npm/@electric-sql/pglite@0.6.4/dist/index.js';
 export const DEMO_USERS = [
   ['stjorn', 'Stjórn MTSÍ', 'Sunna Stjórnardóttir'], ['felag', 'Félagsstjóri', 'Flóki Félagsson'], ['motstjori', 'Mótsstjóri', 'Mist Mótsdóttir'],
-  ['laeknir', 'Læknir móts', 'Lára Læknisdóttir'], ['domari', 'Dómari', 'Dagur Dómarason'], ['foreldri', 'Foreldri', 'Freyja Foreldri'],
+  ['laeknir', 'Læknir móts', 'Lára Læknisdóttir'], ['domari', 'Dómari', 'Dagur Dómarason'], ['foreldri', 'Forráðamaður', 'Freyja Foreldri'], ['keppandi', 'Keppandi, 18 ára og eldri', 'Arnar Prufuson'], ['nyr', 'Nýr notandi án aðgangs', 'Nanna Nýskráða'],
 ];
 const uid = (i) => `00000000-0000-4000-8000-00000000000${i + 1}`;
 const TABLE_FNS = new Set(['fighter_list', 'event_entries', 'event_candidates']);
@@ -82,6 +82,10 @@ async function seed(db) {
       medical_until: plusDays(D, i === 2 ? 18 : 200), guardian_ok: age < 19 });
   }
   await add('fighter_users', { fighter_id: f[8].id, user_id: uid(5), relation: 'guardian' });
+  await add('fighter_users', { fighter_id: f[0].id, user_id: uid(6), relation: 'self' });
+  await q('insert into auth.users (id, email) values ($1, $2)', [uid(8), 'ingvar@syning.is']);
+  await add('profiles', { id: uid(8), full_name: 'Ingvar Dæmason', email: 'ingvar@syning.is' });
+  await add('fighter_claims', { user_id: uid(8), club_id: clubs[0].id, full_name: 'Ingvar Dæmason', birth_year: Y - 21 });
   const o = [];
   for (const [n, level, days, user_id, c] of [['Dagur Dómarason', 'A-dómari', 400, uid(4), null], ['Embla Stigadóttir', 'A-dómari', 300, null, clubs[1].id], ['Grímur Hringsson', 'Hringdómari', 200, null, null], ['Hekla Flautudóttir', 'B-dómari', 25, null, clubs[2].id], ['Ísak Klukkuson', 'Tímavörður', 500, null, null]])
     o.push(await add('officials', { name: n, level, valid_until: plusDays(D, days), user_id, club_id: c }));
